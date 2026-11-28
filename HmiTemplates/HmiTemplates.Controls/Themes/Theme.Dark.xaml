@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Hmi.Background" Color="#0E1116"/>
+    <SolidColorBrush x:Key="Hmi.Surface" Color="#181D25"/>
+    <SolidColorBrush x:Key="Hmi.Border" Color="#303846"/>
+    <SolidColorBrush x:Key="Hmi.Text" Color="#E7EBF0"/>
+    <SolidColorBrush x:Key="Hmi.Muted" Color="#9AA5B4"/>
+    <SolidColorBrush x:Key="Hmi.Accent" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="Hmi.On" Color="#22E06B"/>
+    <SolidColorBrush x:Key="Hmi.Off" Color="#3A4352"/>
+    <SolidColorBrush x:Key="Hmi.Warning" Color="#FFB020"/>
+    <SolidColorBrush x:Key="Hmi.Alarm" Color="#FF4D4F"/>
+    <SolidColorBrush x:Key="Hmi.Button" Color="#252D39"/>
+    <SolidColorBrush x:Key="Hmi.ButtonOn" Color="#0EA5E9"/>
+    <SolidColorBrush x:Key="Hmi.ButtonText" Color="#E7EBF0"/>
+    <SolidColorBrush x:Key="Hmi.ButtonTextOn" Color="#04121C"/>
+    <SolidColorBrush x:Key="Hmi.Field" Color="#0B0F14"/>
+    <SolidColorBrush x:Key="Hmi.FieldText" Color="#7DF9C1"/>
+    <SolidColorBrush x:Key="Hmi.Metal" Color="#657287"/>
+    <SolidColorBrush x:Key="Hmi.Fluid" Color="#0EA5E9"/>
+    <SolidColorBrush x:Key="Hmi.Track" Color="#2A323F"/>
+    <SolidColorBrush x:Key="Hmi.Red" Color="#FF4D4F"/>
+    <SolidColorBrush x:Key="Hmi.Amber" Color="#FFB020"/>
+    <SolidColorBrush x:Key="Hmi.Green" Color="#22E06B"/>
+    <SolidColorBrush x:Key="Hmi.RedDim" Color="#4A2125"/>
+    <SolidColorBrush x:Key="Hmi.AmberDim" Color="#4A3717"/>
+    <SolidColorBrush x:Key="Hmi.GreenDim" Color="#16402A"/>
+    <SolidColorBrush x:Key="Hmi.Gloss" Color="#00FFFFFF"/>
+    <CornerRadius x:Key="Hmi.Corner">8</CornerRadius>
+    <Thickness x:Key="Hmi.BorderThickness">1</Thickness>
+</ResourceDictionary>

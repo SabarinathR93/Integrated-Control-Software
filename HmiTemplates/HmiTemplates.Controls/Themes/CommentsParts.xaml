@@ -1,0 +1,142 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:h="clr-namespace:HmiTemplates">
+
+    <!-- BitComment -->
+    <Style TargetType="{x:Type h:BitComment}">
+        <Setter Property="Width" Value="170"/>
+        <Setter Property="Height" Value="56"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:BitComment}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock x:Name="Msg" Text="{Binding OffText, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsOn" Value="True"><Setter TargetName="Msg" Property="Text" Value="{Binding OnText, RelativeSource={RelativeSource TemplatedParent}}"/><Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Hmi.Accent}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- WordComment -->
+    <Style TargetType="{x:Type h:WordComment}">
+        <Setter Property="Width" Value="170"/>
+        <Setter Property="Height" Value="56"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:WordComment}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock x:Name="Msg" Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- SimpleComment -->
+    <Style TargetType="{x:Type h:SimpleComment}">
+        <Setter Property="Width" Value="170"/>
+        <Setter Property="Height" Value="56"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:SimpleComment}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock x:Name="Msg" Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- BitPart -->
+    <Style TargetType="{x:Type h:BitPart}">
+        <Setter Property="Width" Value="100"/>
+        <Setter Property="Height" Value="100"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:BitPart}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Image x:Name="Pic" Source="{Binding OffImage, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" Margin="2"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsOn" Value="True"><Setter TargetName="Pic" Property="Source" Value="{Binding OnImage, RelativeSource={RelativeSource TemplatedParent}}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- WordPart -->
+    <Style TargetType="{x:Type h:WordPart}">
+        <Setter Property="Width" Value="100"/>
+        <Setter Property="Height" Value="100"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:WordPart}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Image x:Name="Pic" Source="{Binding CurrentImage, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" Margin="2"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- DisplayPart -->
+    <Style TargetType="{x:Type h:DisplayPart}">
+        <Setter Property="Width" Value="100"/>
+        <Setter Property="Height" Value="100"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:DisplayPart}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Image x:Name="Pic" Source="{Binding Source, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" Margin="2"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

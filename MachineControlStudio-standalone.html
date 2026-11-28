@@ -848,8 +848,8 @@
     /* --- HMI Objects --- */
     .obj {
       position: absolute;
-      border: 2px solid #000;
-      background: #FFF;
+      border: none;
+      background: transparent;
       font-size: 12px;
       font-weight: 600;
       display: flex;
@@ -1785,6 +1785,25 @@
       margin-top: 6px;
       border-bottom: 1px solid #EEE;
       padding-bottom: 3px;
+    }
+
+    #dlg-bs-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      background: #FFF;
+    }
+
+    #dlg-bs-preview > svg {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
     }
 
     .obj[data-font-size] span,
@@ -6510,7 +6529,9 @@
           colorOn: '#22A06B',
           colorOff: '#9AA0A6',
           bg: (cat === 'switch' ? '#D9261C' : (cat === 'lamp' ? '#9AA0A6' : (cat === 'graph' ? '#1E1E1E' : '#FFFFFF'))),
-          fg: (cat === 'switch' || cat === 'lamp' || cat === 'graph' ? '#FFFFFF' : '#000000'),
+          fg: (cat === 'switch' || cat === 'graph' ? '#FFFFFF' : '#000000'),
+          templateSvg: '',
+          templateColors: '',
           navTarget: 'Base_Screen_1',
           fontSize: 13,
           borderWidth: 2,
@@ -6544,6 +6565,95 @@
           notificationDevice: '',
           buzzer: false
         };
+      }
+
+      function templateColor(value, fallback) {
+        if (/^#[0-9a-f]{6}$/i.test(value || '')) return value;
+        const rgb = String(value || '').match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+        return rgb ? '#' + rgb.slice(1).map(part => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, '0')).join('') : fallback;
+      }
+
+      function blendTemplateColor(first, second, amount) {
+        const a = first.match(/^#([0-9a-f]{6})$/i);
+        const b = second.match(/^#([0-9a-f]{6})$/i);
+        if (!a || !b) return first;
+        const left = [1, 3, 5].map(index => parseInt(first.slice(index, index + 2), 16));
+        const right = [1, 3, 5].map(index => parseInt(second.slice(index, index + 2), 16));
+        return '#' + left.map((channel, index) => Math.round(channel + (right[index] - channel) * amount).toString(16).padStart(2, '0')).join('');
+      }
+
+      const templatePalettes = {
+        'Industrial Light': { bg: '#ffffff', panel: '#f1f5f9', line: '#cbd5e1', fg: '#0f172a', muted: '#64748b', accent: '#2563eb', field: '#f8fafc', ft: '#0f172a', on: '#16a34a', off: '#94a3b8' },
+        'Dark SCADA': { bg: '#1e293b', panel: '#0f172a', line: '#334155', fg: '#f8fafc', muted: '#94a3b8', accent: '#38bdf8', field: '#0b1220', ft: '#7dd3fc', on: '#22c55e', off: '#475569' },
+        'Swiss Clean': { bg: '#ffffff', panel: '#fafafa', line: '#e2e2e8', fg: '#111111', muted: '#6b6b73', accent: '#dc2626', field: '#ffffff', ft: '#111111', on: '#15803d', off: '#c4c4cc' },
+        'Brushed Steel': { bg: '#eef2f7', panel: '#d5dde7', line: '#64748b', fg: '#111827', muted: '#475569', accent: '#0284c7', field: '#e8edf3', ft: '#0c4a6e', on: '#15913f', off: '#8d99a8' },
+        'Amber Telemetry': { bg: '#262626', panel: '#171717', line: '#d97706', fg: '#fef3c7', muted: '#d6a75c', accent: '#f59e0b', field: '#0c0a05', ft: '#fbbf24', on: '#fbbf24', off: '#57534e' },
+        'Emerald Matrix': { bg: '#064e3b', panel: '#022c22', line: '#10b981', fg: '#ecfdf5', muted: '#8ee6c2', accent: '#34d399', field: '#01201a', ft: '#6ee7b7', on: '#4ade80', off: '#3f6b5d' }
+      };
+
+      function recolorTemplateSvg(svg, cfg) {
+        let palette = cfg.templateColors || {};
+        if (typeof palette === 'string') {
+          try {
+            palette = palette ? JSON.parse(palette) : {};
+          } catch (error) {
+            console.warn('Invalid saved HMI template color palette.', error);
+            palette = {};
+          }
+        }
+        if ((!palette || !Object.keys(palette).length) && cfg.templateTheme) {
+          palette = templatePalettes[cfg.templateTheme] || {};
+        }
+        if (!palette || typeof palette !== 'object' || Array.isArray(palette)) return svg;
+
+        const bg = templateColor(cfg.bg, '#FFFFFF');
+        const fg = templateColor(cfg.fg, '#000000');
+        const on = templateColor(cfg.colorOn, '#22A06B');
+        const off = templateColor(cfg.colorOff, '#9AA0A6');
+        const border = templateColor(cfg.borderColor, '#000000');
+        const panel = blendTemplateColor(bg, fg, 0.08);
+        const field = blendTemplateColor(bg, fg, 0.04);
+        const muted = blendTemplateColor(fg, bg, 0.45);
+        const roles = [
+          ['bg', bg], ['panel', panel], ['field', field], ['line', border],
+          ['fg', fg], ['ft', fg], ['muted', muted],
+          ['accent', on], ['on', on], ['off', off]
+        ];
+        const replacements = new Map();
+        const addColor = (source, target) => {
+          if (/^#[0-9a-f]{6}$/i.test(source || '') && !replacements.has(source.toLowerCase())) {
+            replacements.set(source.toLowerCase(), target);
+          }
+        };
+        roles.forEach(([key, target]) => addColor(palette[key], target));
+        ['#dc2626', '#f59e0b', '#16a34a'].forEach(color => addColor(color, on));
+        const shadeRatios = [0.12, 0.2, 0.25, 0.35, 0.4, 0.5, 0.65];
+        roles.forEach(([key, target]) => {
+          const source = palette[key];
+          if (!/^#[0-9a-f]{6}$/i.test(source || '')) return;
+          shadeRatios.forEach(ratio => {
+            addColor(blendTemplateColor(source, '#FFFFFF', ratio), blendTemplateColor(target, '#FFFFFF', ratio));
+            addColor(blendTemplateColor(source, '#000000', ratio), blendTemplateColor(target, '#000000', ratio));
+          });
+        });
+
+        let result = svg;
+        replacements.forEach((target, source) => {
+          result = result.replace(new RegExp(`(["'])${source}(?=["'])`, 'gi'), (_, quote) => quote + target);
+        });
+        return result.replace(/<text\b[^>]*>/gi, tag =>
+          tag.replace(/\bfill="[^"]*"/i, `fill="${fg}"`)
+        );
+      }
+
+      function updateTemplateSvgCaption(svg, caption) {
+        if (typeof svg !== 'string') return svg;
+        const svgDoc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        if (svgDoc.querySelector('parsererror')) return svg;
+        const captionNode = svgDoc.querySelector('[data-hmi-caption]') || svgDoc.querySelector('text');
+        if (!captionNode) return svg;
+        captionNode.textContent = caption == null ? '' : String(caption);
+        return new XMLSerializer().serializeToString(svgDoc.documentElement);
       }
 
       function renderWidgetContent(el, cfg) {
@@ -6598,11 +6708,51 @@
         el.setAttribute('data-switch-finish', cfg.switchFinish || '');
         el.setAttribute('data-switch-ind', cfg.switchIndicator || '');
         el.setAttribute('data-template-id', cfg.templateId || '');
+        el.setAttribute('data-template-svg', cfg.templateSvg || '');
+        el.setAttribute('data-template-colors', cfg.templateColors || '');
+        el.setAttribute('data-template-name', cfg.templateName || '');
+        el.setAttribute('data-template-theme', cfg.templateTheme || '');
+        el.setAttribute('data-template-design', cfg.templateDesign || '');
 
-        if (cfg.templateId && t !== 'Bit Switch') {
+        const renderSwitchSurface = content => {
+          const borderWidth = Math.max(0, Math.min(20, parseInt(cfg.borderWidth, 10) || 0));
+          const borderColor = cfg.borderColor || '#000000';
+          const lineStyle = ['solid', 'dashed', 'dotted', 'double'].includes(cfg.lineStyle) ? cfg.lineStyle : 'solid';
+          const radius = cfg.style === 'Circle'
+            ? '50%'
+            : cfg.style === 'Pill' ? '999px' : `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`;
+          const shadow = cfg.style === 'Raised' ? 'inset 0 -3px 0 rgba(0,0,0,.3)' : 'none';
+          el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;overflow:hidden;background:${cfg.bg || '#D9261C'};color:${cfg.fg || '#FFFFFF'};border:${borderWidth}px ${lineStyle} ${borderColor};border-radius:${radius};box-shadow:${shadow};">${content}</div>`;
+        };
+
+        const renderSvgTemplate = markup => {
+          el.style.left = cfg.left + 'px';
+          el.style.top = cfg.top + 'px';
+          el.style.width = cfg.width + 'px';
+          el.style.height = cfg.height + 'px';
+          el.style.zIndex = String(Math.max(0, parseInt(cfg.layer, 10) || 0));
+          el.style.transform = `rotate(${Math.max(-180, Math.min(180, parseInt(cfg.rotation, 10) || 0))}deg)`;
           el.style.backgroundColor = 'transparent';
-          el.style.boxShadow = 'none';
-          el.innerHTML = renderTemplateSvg(t, cfg, false);
+          el.style.color = templateColor(cfg.fg, '#000000');
+          el.style.border = 'none';
+          el.style.borderRadius = '0';
+          el.style.boxShadow = '';
+          el.style.overflow = 'hidden';
+          el.innerHTML = markup;
+          const templateRoot = el.querySelector('svg');
+          if (templateRoot) {
+            templateRoot.setAttribute('width', '100%');
+            templateRoot.setAttribute('height', '100%');
+            templateRoot.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          }
+        };
+
+        if (cfg.templateSvg) {
+          renderSvgTemplate(recolorTemplateSvg(updateTemplateSvgCaption(cfg.templateSvg, cfg.text), cfg));
+          return;
+        }
+        if (cfg.templateId && t !== 'Bit Switch') {
+          renderSvgTemplate(renderTemplateSvg(t, cfg, false));
           return;
         }
 
@@ -6610,7 +6760,8 @@
         el.style.top = cfg.top + 'px';
         el.style.width = cfg.width + 'px';
         el.style.height = cfg.height + 'px';
-        el.style.backgroundColor = cfg.bg || 'transparent';
+        const isNativeShape = t === 'Rectangle' || t === 'Circle';
+        el.style.backgroundColor = isNativeShape ? (cfg.bg || 'transparent') : 'transparent';
         el.style.color = cfg.fg || '#000';
         el.style.zIndex = String(Math.max(0, parseInt(cfg.layer, 10) || 0));
         el.style.transform = `rotate(${Math.max(-180, Math.min(180, parseInt(cfg.rotation, 10) || 0))}deg)`;
@@ -6620,20 +6771,13 @@
         el.style.setProperty('--object-text-align', cfg.textAlign || 'center');
         el.style.setProperty('--object-font-weight', cfg.bold ? '700' : '400');
         el.style.setProperty('--object-font-style', cfg.italic ? 'italic' : 'normal');
-        el.style.border = (t === 'Process Tank' || t === 'Pipe' || t === 'Tower Light' || t === 'Analog Slider' || t === 'Divider Line' || cat === 'alarm' || (t === 'Bit Switch' && cfg.switchPreset) || !!cfg.templateId)
-          ? 'none'
-          : `${Math.max(0, Math.min(20, cfg.borderWidth === undefined ? 2 : (parseInt(cfg.borderWidth, 10) || 0)))}px ${cfg.lineStyle || 'solid'} ${cfg.borderColor || '#000'}`;
-
-        if (cfg.style === 'Circle') {
-          el.style.borderRadius = '50%';
-        } else if (cfg.style === 'Raised') {
-          el.style.borderRadius = '4px';
-          el.style.boxShadow = 'inset 0 -3px 0 rgba(0,0,0,.3)';
-        } else if (cfg.style === 'Pill') {
-          el.style.borderRadius = '999px';
-        } else {
-          el.style.borderRadius = `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`;
-        }
+        el.style.border = isNativeShape
+          ? `${Math.max(0, Math.min(20, cfg.borderWidth === undefined ? 2 : (parseInt(cfg.borderWidth, 10) || 0)))}px ${cfg.lineStyle || 'solid'} ${cfg.borderColor || '#000'}`
+          : 'none';
+        el.style.borderRadius = isNativeShape
+          ? (t === 'Circle' || cfg.style === 'Circle' ? '50%' : `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`)
+          : '0';
+        el.style.boxShadow = isNativeShape && cfg.style === 'Raised' ? 'inset 0 -3px 0 rgba(0,0,0,.3)' : '';
 
         // 1. Process Tank
         if (t === 'Process Tank') {
@@ -6894,6 +7038,13 @@
           return;
         }
 
+        if (t === 'Line') {
+          const lineWidth = Math.max(1, Math.min(20, parseInt(cfg.borderWidth, 10) || 1));
+          const lineStyle = ['solid', 'dashed', 'dotted', 'double'].includes(cfg.lineStyle) ? cfg.lineStyle : 'solid';
+          el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center"><div style="width:100%;border-top:${lineWidth}px ${lineStyle} ${cfg.borderColor || '#000000'}"></div></div>`;
+          return;
+        }
+
         // 13. Analog Gauge
         if (t === 'Gauge' || t === 'Analog Gauge') {
           el.innerHTML = `
@@ -7047,8 +7198,9 @@
 
         // 16. Lamps
         if (cat === 'lamp') {
+          const lampTextColor = cfg.fg === '#FFFFFF' ? '#0F172A' : (cfg.fg || '#0F172A');
           el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%;color:${lampTextColor}">
           <span style="font-size:11px;font-weight:700">${cfg.text || 'LAMP'}</span>
           <span style="font-size:9px;opacity:0.8">${cfg.tag || 'Y0'}</span>
         </div>
@@ -7058,28 +7210,20 @@
 
         // 17. Navigation
         if (t === 'Screen Navigation' || t === 'Go To Screen Switch') {
-          el.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;width:100%;height:100%">
-          <span>➔</span><span>${cfg.text || cfg.navTarget || 'Goto Screen'}</span>
-        </div>
-      `;
+          renderSwitchSurface(`<span>➔</span><span>${cfg.text || cfg.navTarget || 'Goto Screen'}</span>`);
           return;
         }
 
         // 18. Switch
         if (cat === 'switch') {
           if (t === 'Bit Switch' && cfg.switchPreset) {
-            el.style.backgroundColor = 'transparent';
-            el.style.boxShadow = 'none';
-            el.innerHTML = renderBitSwitchSvg(cfg, false);
+            renderSvgTemplate(renderBitSwitchSvg(cfg, false));
             return;
           }
-          el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%">
+          renderSwitchSurface(`
           <span style="font-size:12px;font-weight:700">${cfg.text || t}</span>
           <span style="font-size:9px;opacity:0.8">[${t === 'Word Switch' ? `${cfg.wordAction || 'Write'} ${cfg.setValue || 0}` : (cfg.action || 'Momentary')}: ${cfg.tag || 'M100'}]</span>
-        </div>
-      `;
+          `);
           return;
         }
 
@@ -7411,7 +7555,10 @@
         renderTemplateSvg,
         getCategory,
         createWidgetConfig,
-        renderWidgetContent
+        renderWidgetContent,
+        templateColor,
+        recolorTemplateSvg,
+        updateTemplateSvgCaption
       };
     })();
 
@@ -8798,11 +8945,11 @@
 
         <div class="prop-tab-page" id="dlg-tab-style">
           <div class="prop-sec-title">${type} Design &amp; Template Library</div>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;border:1px solid #DDD;border-radius:6px;background:#F8FAFC;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:12px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;">
             <div id="dlg-bs-preview" style="width:92px;height:54px;flex-shrink:0;"></div>
             <div style="flex:1;min-width:0;">
-              <div id="dlg-bs-name" style="font-size:12px;font-weight:700;color:#111;margin-bottom:4px;">${escapeAttr(obj.getAttribute('data-switch-preset') || obj.getAttribute('data-template-id') || 'Default Template')}</div>
-              <button type="button" id="dlg-bs-browse" style="padding:5px 12px;border:0;border-radius:4px;background:#D9261C;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">Browse Templates…</button>
+              <div id="dlg-bs-name" style="font-size:12px;font-weight:700;color:#111;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeAttr(obj.getAttribute('data-switch-preset') || obj.getAttribute('data-template-id') || 'Default Template')}</div>
+              <button type="button" id="dlg-hmi-gallery" style="min-height:30px;padding:6px 12px;border:0;border-radius:5px;background:#D9261C;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">Browse ${escapeAttr(type)} Styles</button>
             </div>
           </div>
           <div class="prop-sec-title">Shape & Colors</div>
@@ -8970,6 +9117,7 @@
         const bsPreviewEl = document.getElementById('dlg-bs-preview');
         const bsNameEl = document.getElementById('dlg-bs-name');
         const bsBrowseBtn = document.getElementById('dlg-bs-browse');
+        const hmiGalleryBtn = document.getElementById('dlg-hmi-gallery');
         const templatesForThis = (typeof WidgetRegistry !== 'undefined' && WidgetRegistry.getTemplatesForType)
           ? WidgetRegistry.getTemplatesForType(type)
           : [];
@@ -8994,6 +9142,130 @@
             text: obj.getAttribute('data-text') || type,
             tag: obj.getAttribute('data-tag') || 'TAG'
           }, false);
+        }
+        const savedExternalSvg = obj.getAttribute('data-template-svg') || '';
+        if (savedExternalSvg && bsPreviewEl) {
+          if (bsNameEl) bsNameEl.textContent = obj.getAttribute('data-template-name') || 'Custom SVG Template';
+          const previewTemplate = () => {
+            const captionInput = document.getElementById('dlg-text-content') || document.getElementById('dlg-text');
+            const previewConfig = {
+              templateColors: obj.getAttribute('data-template-colors') || '',
+              templateTheme: obj.getAttribute('data-template-theme') || '',
+              bg: document.getElementById('dlg-bg')?.value || bgColor,
+              fg: document.getElementById('dlg-fg')?.value || fgColor,
+              colorOn: document.getElementById('dlg-style-on')?.value || onColor,
+              colorOff: document.getElementById('dlg-style-off')?.value || offColor,
+              borderColor: document.getElementById('dlg-border-color')?.value || borderColor,
+              text: captionInput ? captionInput.value : obj.getAttribute('data-text') || ''
+            };
+            const previewSvg = WidgetRegistry.updateTemplateSvgCaption(savedExternalSvg, previewConfig.text);
+            bsPreviewEl.innerHTML = WidgetRegistry.recolorTemplateSvg(previewSvg, previewConfig);
+            bsPreviewEl.style.backgroundColor = 'transparent';
+            bsPreviewEl.style.color = WidgetRegistry.templateColor(previewConfig.fg, '#000000');
+            bsPreviewEl.style.boxShadow = 'none';
+            bsPreviewEl.style.overflow = 'hidden';
+            const previewRoot = bsPreviewEl.querySelector('svg');
+            if (previewRoot) {
+              previewRoot.setAttribute('width', '100%');
+              previewRoot.setAttribute('height', '100%');
+              previewRoot.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            }
+          };
+          ['dlg-style', 'dlg-corner-radius', 'dlg-bg', 'dlg-fg', 'dlg-border-color', 'dlg-border-width', 'dlg-line-style', 'dlg-style-on', 'dlg-style-off', 'dlg-text-content', 'dlg-text']
+            .map(id => document.getElementById(id))
+            .filter(Boolean)
+            .forEach(input => {
+              input.addEventListener('input', previewTemplate);
+              input.addEventListener('change', previewTemplate);
+            });
+          previewTemplate();
+        }
+        if (hmiGalleryBtn) {
+          hmiGalleryBtn.onclick = () => {
+            const galleryTypeNames = {
+              'Status Indicator': 'Pilot LED',
+              'Alarm Display': 'Alarm Display (User)',
+              'Historical Trend': 'History Trend',
+              'Pneumatic Cylinder': 'Cylinder',
+              'Pipe': 'Pipe Conduit',
+              'Centrifugal Pump': 'Pump',
+              'Motor': 'Motor Drive'
+            };
+            const galleryType = galleryTypeNames[type] || type;
+            const galleryUrl = new URL('HMI_Template_Gallery.html', window.location.href);
+            galleryUrl.searchParams.set('tool', galleryType);
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.68);z-index:10060;display:flex;align-items:center;justify-content:center;padding:18px;';
+            overlay.innerHTML = '<div style="width:min(1280px,98vw);height:min(850px,96vh);background:#FFF;border-radius:8px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.4);display:flex;flex-direction:column"><div style="height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F7F6F2;border-bottom:1px solid #DDD;color:#111;font:600 12px Segoe UI,sans-serif"><span>HMI Template Gallery — choose a design, then Apply to selected HMI object</span><button type="button" data-close-gallery style="border:0;background:transparent;font-size:20px;cursor:pointer;color:#475569">×</button></div><iframe title="HMI Template Gallery" style="border:0;flex:1;width:100%;background:#F8FAFC"></iframe></div>';
+            const frame = overlay.querySelector('iframe');
+            const closeGallery = () => {
+              window.removeEventListener('message', onGalleryMessage);
+              overlay.remove();
+            };
+            const onGalleryMessage = (event) => {
+              if (event.source !== frame.contentWindow) return;
+              const data = event.data;
+              if (!data || data.kind !== 'HMI_TEMPLATE_APPLY' || data.tool !== galleryType) return;
+              if (typeof data.svg !== 'string' || !data.svg.trim().startsWith('<svg')) return;
+              const svgDoc = new DOMParser().parseFromString(data.svg, 'image/svg+xml');
+              const svgRoot = svgDoc.documentElement;
+              if (svgRoot.localName !== 'svg' || svgDoc.querySelector('parsererror,script,foreignObject')) return;
+              const svgNodes = [svgRoot, ...svgRoot.querySelectorAll('*')];
+              if (svgNodes.some(node => Array.from(node.attributes).some(attr =>
+                /^on/i.test(attr.name) || /^(javascript|data):/i.test(attr.value.trim())
+              ))) return;
+              const viewBox = (svgRoot.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+              if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0) {
+                console.warn('Ignoring HMI template with an invalid SVG viewBox.');
+                return;
+              }
+              const templateColorKeys = ['bg', 'panel', 'line', 'fg', 'muted', 'accent', 'field', 'ft', 'on', 'off'];
+              if (!data.themeColors || typeof data.themeColors !== 'object' || Array.isArray(data.themeColors)) return;
+              const templateColors = {};
+              for (const key of templateColorKeys) {
+                if (!/^#[0-9a-f]{6}$/i.test(data.themeColors[key] || '')) return;
+                templateColors[key] = data.themeColors[key];
+              }
+              const currentWidth = Math.max(20, obj.offsetWidth || parseFloat(obj.style.width) || 120);
+              const currentHeight = Math.max(10, obj.offsetHeight || parseFloat(obj.style.height) || 50);
+              const fitScale = Math.min(currentWidth / viewBox[2], currentHeight / viewBox[3]);
+              const fittedWidth = Math.max(20, Math.round(viewBox[2] * fitScale));
+              const fittedHeight = Math.max(10, Math.round(viewBox[3] * fitScale));
+              const nextLeft = (parseFloat(obj.style.left) || 0) + (currentWidth - fittedWidth) / 2;
+              const nextTop = (parseFloat(obj.style.top) || 0) + (currentHeight - fittedHeight) / 2;
+              const canvasBounds = document.getElementById('canvas-inner');
+              const canvasWidth = canvasBounds ? (canvasBounds.clientWidth || canvasBounds.offsetWidth) : 0;
+              const canvasHeight = canvasBounds ? (canvasBounds.clientHeight || canvasBounds.offsetHeight) : 0;
+              obj.style.width = `${fittedWidth}px`;
+              obj.style.height = `${fittedHeight}px`;
+              obj.style.left = `${Math.max(0, Math.min(canvasWidth ? canvasWidth - fittedWidth : nextLeft, nextLeft))}px`;
+              obj.style.top = `${Math.max(0, Math.min(canvasHeight ? canvasHeight - fittedHeight : nextTop, nextTop))}px`;
+              const svgNamespace = `hmiTpl${Date.now()}${Math.floor(Math.random() * 1000000)}`;
+              const templateSvg = data.svg
+                .replace(/id="u\d+g(\d+)"/g, `id="${svgNamespace}g$1"`)
+                .replace(/url\(#u\d+g(\d+)\)/g, `url(#${svgNamespace}g$1)`);
+              obj.setAttribute('data-template-svg', templateSvg);
+              obj.setAttribute('data-template-colors', JSON.stringify(templateColors));
+              obj.setAttribute('data-template-name', `${data.design} — ${data.theme}`);
+              obj.setAttribute('data-template-theme', data.theme);
+              obj.setAttribute('data-template-design', data.design);
+              obj.style.backgroundColor = templateColors.bg;
+              obj.style.color = templateColors.fg;
+              obj.setAttribute('data-on', templateColors.on);
+              obj.setAttribute('data-off', templateColors.off);
+              obj.setAttribute('data-border-color', templateColors.line);
+              obj.removeAttribute('data-template-id');
+              obj.removeAttribute('data-switch-preset');
+              closeGallery();
+              hideModal();
+              if (onApply) onApply(obj);
+            };
+            overlay.querySelector('[data-close-gallery]').onclick = closeGallery;
+            overlay.addEventListener('click', event => { if (event.target === overlay) closeGallery(); });
+            window.addEventListener('message', onGalleryMessage);
+            frame.src = galleryUrl.href;
+            document.body.appendChild(overlay);
+          };
         }
         if (bsBrowseBtn && templatesForThis.length) {
           bsBrowseBtn.onclick = () => {
@@ -9232,7 +9504,6 @@
             obj.setAttribute('data-off', pendingTemplateDesign.colorOff);
             obj.style.color = pendingTemplateDesign.fg;
           }
-
           if (xEl) obj.style.left = Math.max(0, parseInt(xEl.value, 10) || 0) + 'px';
           if (yEl) obj.style.top = Math.max(0, parseInt(yEl.value, 10) || 0) + 'px';
           if (wEl) obj.style.width = Math.max(20, parseInt(wEl.value, 10) || 20) + 'px';
@@ -11302,7 +11573,12 @@
           switchShape: el.getAttribute('data-switch-shape') || '',
           switchFinish: el.getAttribute('data-switch-finish') || '',
           switchIndicator: el.getAttribute('data-switch-ind') || '',
-          templateId: el.getAttribute('data-template-id') || ''
+          templateId: el.getAttribute('data-template-id') || '',
+          templateSvg: el.getAttribute('data-template-svg') || '',
+          templateColors: el.getAttribute('data-template-colors') || '',
+          templateName: el.getAttribute('data-template-name') || '',
+          templateTheme: el.getAttribute('data-template-theme') || '',
+          templateDesign: el.getAttribute('data-template-design') || ''
         };
       }
 

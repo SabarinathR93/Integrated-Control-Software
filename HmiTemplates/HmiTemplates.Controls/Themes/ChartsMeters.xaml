@@ -1,0 +1,258 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:h="clr-namespace:HmiTemplates">
+
+    <!-- TrendGraph -->
+    <Style TargetType="{x:Type h:TrendGraph}">
+        <Setter Property="Width" Value="320"/>
+        <Setter Property="Height" Value="170"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:TrendGraph}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <h:PlotArea Values="{Binding Values, RelativeSource={RelativeSource TemplatedParent}}" Minimum="{Binding Minimum, RelativeSource={RelativeSource TemplatedParent}}" Maximum="{Binding Maximum, RelativeSource={RelativeSource TemplatedParent}}" StartLabel="Live" SeriesBrush="{DynamicResource Hmi.Accent}" GridBrush="{DynamicResource Hmi.Track}" LabelBrush="{DynamicResource Hmi.Muted}"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- HistoryTrend -->
+    <Style TargetType="{x:Type h:HistoryTrend}">
+        <Setter Property="Width" Value="320"/>
+        <Setter Property="Height" Value="170"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:HistoryTrend}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <h:PlotArea Values="{Binding Values, RelativeSource={RelativeSource TemplatedParent}}" Minimum="{Binding Minimum, RelativeSource={RelativeSource TemplatedParent}}" Maximum="{Binding Maximum, RelativeSource={RelativeSource TemplatedParent}}" StartLabel="{Binding FromText, RelativeSource={RelativeSource TemplatedParent}}" EndLabel="{Binding ToText, RelativeSource={RelativeSource TemplatedParent}}" SeriesBrush="{DynamicResource Hmi.Accent}" GridBrush="{DynamicResource Hmi.Track}" LabelBrush="{DynamicResource Hmi.Muted}"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Gauge -->
+    <Style TargetType="{x:Type h:Gauge}">
+        <Setter Property="Width" Value="150"/>
+        <Setter Property="Height" Value="160"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:Gauge}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding DisplayText, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center"/>
+                                <h:ArcScale Ratio="{Binding Ratio, RelativeSource={RelativeSource TemplatedParent}}" StartAngle="135" SweepAngle="270" Thickness="10" ShowNeedle="True" FillSector="False"
+                                            TrackBrush="{DynamicResource Hmi.Track}" ValueBrush="{DynamicResource Hmi.Accent}" NeedleBrush="{DynamicResource Hmi.Text}"/>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- BarGraph -->
+    <Style TargetType="{x:Type h:BarGraph}">
+        <Setter Property="Width" Value="240"/>
+        <Setter Property="Height" Value="170"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:BarGraph}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <h:PlotArea Values="{Binding Values, RelativeSource={RelativeSource TemplatedParent}}" Minimum="{Binding Minimum, RelativeSource={RelativeSource TemplatedParent}}" Maximum="{Binding Maximum, RelativeSource={RelativeSource TemplatedParent}}" IsBars="True" SeriesBrush="{DynamicResource Hmi.Accent}" GridBrush="{DynamicResource Hmi.Track}" LabelBrush="{DynamicResource Hmi.Muted}"/>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- SectorMeter -->
+    <Style TargetType="{x:Type h:SectorMeter}">
+        <Setter Property="Width" Value="150"/>
+        <Setter Property="Height" Value="150"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:SectorMeter}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding DisplayText, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center"/>
+                                <h:ArcScale Ratio="{Binding Ratio, RelativeSource={RelativeSource TemplatedParent}}" StartAngle="225" SweepAngle="90" Thickness="8" ShowNeedle="True" FillSector="True"
+                                            TrackBrush="{DynamicResource Hmi.Track}" ValueBrush="{DynamicResource Hmi.Accent}" NeedleBrush="{DynamicResource Hmi.Text}"/>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- SemicircleMeter -->
+    <Style TargetType="{x:Type h:SemicircleMeter}">
+        <Setter Property="Width" Value="170"/>
+        <Setter Property="Height" Value="125"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:SemicircleMeter}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding DisplayText, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center"/>
+                                <h:ArcScale Ratio="{Binding Ratio, RelativeSource={RelativeSource TemplatedParent}}" StartAngle="180" SweepAngle="180" Thickness="16" ShowNeedle="True" FillSector="False"
+                                            TrackBrush="{DynamicResource Hmi.Track}" ValueBrush="{DynamicResource Hmi.Accent}" NeedleBrush="{DynamicResource Hmi.Text}"/>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- VerticalBarMeter -->
+    <Style TargetType="{x:Type h:VerticalBarMeter}">
+        <Setter Property="Width" Value="90"/>
+        <Setter Property="Height" Value="170"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:VerticalBarMeter}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding DisplayText, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <h:FillBar Margin="24,4" IsVertical="True" Radius="3" Ratio="{Binding Ratio, RelativeSource={RelativeSource TemplatedParent}}" FillBrush="{DynamicResource Hmi.Accent}" TrackBrush="{DynamicResource Hmi.Track}" OutlineBrush="{DynamicResource Hmi.Border}"/>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- HorizontalBarMeter -->
+    <Style TargetType="{x:Type h:HorizontalBarMeter}">
+        <Setter Property="Width" Value="220"/>
+        <Setter Property="Height" Value="76"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:HorizontalBarMeter}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayText, RelativeSource={RelativeSource TemplatedParent}}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <h:FillBar Margin="2,6,6,2" IsVertical="False" Radius="3" Ratio="{Binding Ratio, RelativeSource={RelativeSource TemplatedParent}}" FillBrush="{DynamicResource Hmi.Accent}" TrackBrush="{DynamicResource Hmi.Track}" OutlineBrush="{DynamicResource Hmi.Border}"/>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- AnalogSlider -->
+    <Style TargetType="{x:Type h:AnalogSlider}">
+        <Setter Property="Width" Value="240"/>
+        <Setter Property="Height" Value="80"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hmi.Text}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type h:AnalogSlider}">
+                    <Border x:Name="Card" Background="{DynamicResource Hmi.Surface}" BorderBrush="{DynamicResource Hmi.Border}"
+                            BorderThickness="{DynamicResource Hmi.BorderThickness}" CornerRadius="{DynamicResource Hmi.Corner}" Padding="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Label}" Foreground="{DynamicResource Hmi.Muted}"
+                                       FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" HorizontalAlignment="Center" FontWeight="Bold">
+                                    <Run Text="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay, StringFormat=0.#}"/>
+                                    <Run Text="{Binding Unit, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                    <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Grid Background="Transparent"><Border Height="6" CornerRadius="3" Background="{DynamicResource Hmi.Accent}"/></Grid>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton></Track.DecreaseRepeatButton>
+                                    <Track.Thumb><Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Width="18" Height="28" Background="{DynamicResource Hmi.Button}" BorderBrush="{DynamicResource Hmi.Accent}" BorderThickness="2" CornerRadius="{DynamicResource Hmi.Corner}"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb></Track.Thumb>
+                                    <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Grid Background="Transparent"><Border Height="6" CornerRadius="3" Background="{DynamicResource Hmi.Track}"/></Grid>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton></Track.IncreaseRepeatButton>
+                                </Track>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

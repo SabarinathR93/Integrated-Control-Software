@@ -1,0 +1,118 @@
+<Window x:Class="HmiTemplates.Gallery.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="clr-namespace:HmiTemplates;assembly=HmiTemplates.Controls"
+        Title="HMI Template Gallery" Width="1100" Height="750"
+        Background="{DynamicResource Hmi.Background}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10">
+            <TextBlock Text="Style:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource Hmi.Text}"/>
+            <ComboBox x:Name="ThemeBox" Width="180" SelectionChanged="OnThemeChanged"/>
+            <CheckBox x:Name="Simulate" Content="Simulate live values" IsChecked="True" Margin="20,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Hmi.Text}"/>
+            <TextBlock x:Name="LastAction" Margin="20,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Hmi.Muted}"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10,0,10,20">
+                <TextBlock Text="Switches" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:BitSwitch Label="Bit Switch" Address="M100" Margin="6" VerticalAlignment="Top"/>
+                    <h:WordSwitch Label="Word Switch" Address="D100" WriteValue="10" Margin="6" VerticalAlignment="Top"/>
+                    <h:GoToScreenSwitch Label="Go To Screen" TargetScreen="2" Margin="6" VerticalAlignment="Top"/>
+                    <h:ChangeStationSwitch Label="Station No." StationNumber="1" Margin="6" VerticalAlignment="Top"/>
+                    <h:SpecialFunctionSwitch Label="Special Func." FunctionName="Brightness" Margin="6" VerticalAlignment="Top"/>
+                    <h:KeyWindowDisplaySwitch Label="Key Window" KeyWindowNumber="1" Margin="6" VerticalAlignment="Top"/>
+                    <h:KeyCodeSwitch Label="ENT" KeyCode="ENT" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Lamps" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:BitLamp x:Name="Lamp1" Label="Bit Lamp" Margin="6" VerticalAlignment="Top"/>
+                    <h:WordLamp x:Name="Lamp2" Label="Word Lamp" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Signal indicators" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:TowerLight x:Name="Tower" Label="Tower Light" Margin="6" VerticalAlignment="Top"/>
+                    <h:PilotLed x:Name="Led" Label="Pilot LED" Margin="6" VerticalAlignment="Top"/>
+                    <h:AlarmBeacon x:Name="Beacon" Label="Alarm Beacon" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Numeric display / input" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:NumericDisplay x:Name="Number" Label="Numeric Display" Unit="°C" Format="0.0" Margin="6" VerticalAlignment="Top"/>
+                    <h:NumericInput Label="Numeric Input (press Enter)" Unit="rpm" Value="1450" Maximum="3000" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Alarms and events" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:AlarmHistory x:Name="History" Label="Alarm History" Margin="6" VerticalAlignment="Top"/>
+                    <h:AlarmAcknowledge x:Name="AckButton" Label="Acknowledge" Margin="6" VerticalAlignment="Top"/>
+                    <h:AlarmReset x:Name="ResetButton" Label="Reset" Margin="6" VerticalAlignment="Top"/>
+                    <h:AlarmStatusLamp x:Name="Status" Label="Alarm Status" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Text display / input" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:TextDisplay Label="Text Display" Text="BATCH-001" Margin="6" VerticalAlignment="Top"/>
+                    <h:TextInput Label="Text Input" Text="Operator 1" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Date / time" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:DateDisplay Label="Date" Margin="6" VerticalAlignment="Top"/>
+                    <h:TimeDisplay Label="Time" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Comments" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:BitComment x:Name="BitText" OnText="Machine running" OffText="Machine stopped" Margin="6" VerticalAlignment="Top"/>
+                    <h:WordComment x:Name="WordText" Label="Word Comment" Comments="Idle|Filling|Mixing|Draining" Margin="6" VerticalAlignment="Top"/>
+                    <h:SimpleComment Text="Check guard before start" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Part display" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:BitPart x:Name="Part1" Label="Bit Part" Margin="6" VerticalAlignment="Top"/>
+                    <h:WordPart x:Name="Part2" Label="Word Part" Margin="6" VerticalAlignment="Top"/>
+                    <h:DisplayPart x:Name="Part3" Label="Display Part" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Alarm display" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:UserAlarmDisplay x:Name="UserAlarms" Label="Alarm Display (User)" Margin="6" VerticalAlignment="Top"/>
+                    <h:SimpleAlarmDisplay x:Name="Banner" Message="No active alarm" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Recipes" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:RecipeDisplay x:Name="Recipe" Label="Recipe Display" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Process and actuators" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:ProcessTank x:Name="Tank" Label="Process Tank" Unit="%" Format="0" Margin="6" VerticalAlignment="Top"/>
+                    <h:MotorDrive x:Name="Motor" Label="Motor Drive" Margin="6" VerticalAlignment="Top"/>
+                    <h:Pump x:Name="Pump1" Label="Pump" Margin="6" VerticalAlignment="Top"/>
+                    <h:Valve x:Name="Valve1" Label="Valve" Margin="6" VerticalAlignment="Top"/>
+                    <h:Cylinder x:Name="Cyl" Label="Cylinder" Margin="6" VerticalAlignment="Top"/>
+                    <h:PipeConduit x:Name="Pipe" Label="Pipe Conduit" Margin="6" VerticalAlignment="Top"/>
+                    <h:Conveyor x:Name="Belt" Label="Conveyor" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Charts and gauges" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:TrendGraph x:Name="Trend" Label="Trend Graph" Margin="6" VerticalAlignment="Top"/>
+                    <h:HistoryTrend Label="History Trend" Values="20,35,30,55,62,48,70,66" FromText="08:00" ToText="16:00" Margin="6" VerticalAlignment="Top"/>
+                    <h:Gauge x:Name="Gauge1" Label="Gauge" Unit="bar" Maximum="10" Margin="6" VerticalAlignment="Top"/>
+                    <h:BarGraph Label="Bar Graph" Values="40,65,30,80,55" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Meters" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:SectorMeter x:Name="M1" Label="Sector Meter" Margin="6" VerticalAlignment="Top"/>
+                    <h:SemicircleMeter x:Name="M2" Label="Semicircle Meter" Margin="6" VerticalAlignment="Top"/>
+                    <h:VerticalBarMeter x:Name="M3" Label="Bar (Vertical)" Margin="6" VerticalAlignment="Top"/>
+                    <h:HorizontalBarMeter x:Name="M4" Label="Bar (Horizontal)" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Analog controls" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:AnalogSlider Label="Analog Slider" Unit="%" Value="40" Maximum="100" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+                <TextBlock Text="Shapes and layout" FontSize="18" FontWeight="SemiBold" Margin="6,14,0,4" Foreground="{DynamicResource Hmi.Text}"/>
+                <WrapPanel>
+                    <h:HmiRectangle Margin="6" VerticalAlignment="Top"/>
+                    <h:HmiCircle Margin="6" VerticalAlignment="Top"/>
+                    <h:HmiLine Margin="6" VerticalAlignment="Top"/>
+                    <h:DividerLine Label="Section" Margin="6" VerticalAlignment="Top"/>
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
