@@ -698,14 +698,16 @@
         </div>
 
         <div class="prop-tab-page" id="dlg-tab-style">
+          ${cat === 'shape' ? '' : `
           <div class="prop-sec-title">${type} Design &amp; Template Library</div>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;border:1px solid #DDD;border-radius:6px;background:#F8FAFC;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:12px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;">
             <div id="dlg-bs-preview" style="width:92px;height:54px;flex-shrink:0;"></div>
             <div style="flex:1;min-width:0;">
-              <div id="dlg-bs-name" style="font-size:12px;font-weight:700;color:#111;margin-bottom:4px;">${escapeAttr(obj.getAttribute('data-switch-preset') || obj.getAttribute('data-template-id') || 'Default Template')}</div>
-              <button type="button" id="dlg-bs-browse" style="padding:5px 12px;border:0;border-radius:4px;background:#D9261C;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">Browse Templates…</button>
+              <div id="dlg-bs-name" style="font-size:12px;font-weight:700;color:#111;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeAttr(obj.getAttribute('data-switch-preset') || obj.getAttribute('data-template-id') || 'Default Template')}</div>
+              <button type="button" id="dlg-hmi-gallery" style="min-height:30px;padding:6px 12px;border:0;border-radius:5px;background:#D9261C;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">Browse ${escapeAttr(type)} Styles</button>
             </div>
           </div>
+          `}
           <div class="prop-sec-title">Shape & Colors</div>
           <div class="prop-grid-2">
             <div>
@@ -871,6 +873,7 @@
         const bsPreviewEl = document.getElementById('dlg-bs-preview');
         const bsNameEl = document.getElementById('dlg-bs-name');
         const bsBrowseBtn = document.getElementById('dlg-bs-browse');
+        const hmiGalleryBtn = document.getElementById('dlg-hmi-gallery');
         const templatesForThis = (typeof WidgetRegistry !== 'undefined' && WidgetRegistry.getTemplatesForType)
           ? WidgetRegistry.getTemplatesForType(type)
           : [];
@@ -895,6 +898,145 @@
             text: obj.getAttribute('data-text') || type,
             tag: obj.getAttribute('data-tag') || 'TAG'
           }, false);
+        }
+        const savedExternalSvg = obj.getAttribute('data-template-svg') || '';
+        if (savedExternalSvg && bsPreviewEl) {
+          if (bsNameEl) bsNameEl.textContent = obj.getAttribute('data-template-name') || 'Custom SVG Template';
+          let previewIsOn = false;
+          const previewTemplate = (forceState) => {
+            if (typeof forceState === 'boolean') previewIsOn = forceState;
+            const captionInput = document.getElementById('dlg-text-content') || document.getElementById('dlg-text');
+            const previewConfig = {
+              templateColors: obj.getAttribute('data-template-colors') || '',
+              templateTheme: obj.getAttribute('data-template-theme') || '',
+              bg: document.getElementById('dlg-bg')?.value || bgColor,
+              fg: document.getElementById('dlg-fg')?.value || fgColor,
+              colorOn: document.getElementById('dlg-style-on')?.value || onColor,
+              colorOff: document.getElementById('dlg-style-off')?.value || offColor,
+              borderColor: document.getElementById('dlg-border-color')?.value || borderColor,
+              text: captionInput ? captionInput.value : obj.getAttribute('data-text') || ''
+            };
+            const previewSvg = WidgetRegistry.updateTemplateSvgCaption(savedExternalSvg, previewConfig.text);
+            bsPreviewEl.innerHTML = WidgetRegistry.recolorTemplateSvg(previewSvg, previewConfig, previewIsOn);
+            bsPreviewEl.style.backgroundColor = 'transparent';
+            bsPreviewEl.style.color = WidgetRegistry.templateColor(previewConfig.fg, '#000000');
+            bsPreviewEl.style.boxShadow = 'none';
+            bsPreviewEl.style.overflow = 'hidden';
+            const previewRoot = bsPreviewEl.querySelector('svg');
+            if (previewRoot) {
+              previewRoot.setAttribute('width', '100%');
+              previewRoot.setAttribute('height', '100%');
+              previewRoot.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            }
+          };
+          bsPreviewEl.title = 'Click to toggle OFF / ON preview';
+          bsPreviewEl.style.cursor = 'pointer';
+          bsPreviewEl.onclick = () => previewTemplate(!previewIsOn);
+          ['dlg-style', 'dlg-corner-radius', 'dlg-bg', 'dlg-fg', 'dlg-border-color', 'dlg-border-width', 'dlg-line-style', 'dlg-text-content', 'dlg-text']
+            .map(id => document.getElementById(id))
+            .filter(Boolean)
+            .forEach(input => {
+              input.addEventListener('input', () => previewTemplate());
+              input.addEventListener('change', () => previewTemplate());
+            });
+          const onInp = document.getElementById('dlg-style-on');
+          const offInp = document.getElementById('dlg-style-off');
+          if (onInp) {
+            onInp.addEventListener('input', () => previewTemplate(true));
+            onInp.addEventListener('change', () => previewTemplate(true));
+          }
+          if (offInp) {
+            offInp.addEventListener('input', () => previewTemplate(false));
+            offInp.addEventListener('change', () => previewTemplate(false));
+          }
+          previewTemplate(false);
+        }
+        if (hmiGalleryBtn) {
+          hmiGalleryBtn.onclick = () => {
+            const galleryTypeNames = {
+              'Status Indicator': 'Pilot LED',
+              'Alarm Display': 'Alarm Display (User)',
+              'Historical Trend': 'History Trend',
+              'Pneumatic Cylinder': 'Cylinder',
+              'Pipe': 'Pipe Conduit',
+              'Centrifugal Pump': 'Pump',
+              'Motor': 'Motor Drive'
+            };
+            const galleryType = galleryTypeNames[type] || type;
+            const galleryUrl = new URL('HMI_Template_Gallery.html', window.location.href);
+            galleryUrl.searchParams.set('tool', galleryType);
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.68);z-index:10060;display:flex;align-items:center;justify-content:center;padding:18px;';
+            overlay.innerHTML = '<div style="width:min(1280px,98vw);height:min(850px,96vh);background:#FFF;border-radius:8px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.4);display:flex;flex-direction:column"><div style="height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#F7F6F2;border-bottom:1px solid #DDD;color:#111;font:600 12px Segoe UI,sans-serif"><span>HMI Template Gallery — choose a design, then Apply to selected HMI object</span><button type="button" data-close-gallery style="border:0;background:transparent;font-size:20px;cursor:pointer;color:#475569">×</button></div><iframe title="HMI Template Gallery" style="border:0;flex:1;width:100%;background:#F8FAFC"></iframe></div>';
+            const frame = overlay.querySelector('iframe');
+            const closeGallery = () => {
+              window.removeEventListener('message', onGalleryMessage);
+              overlay.remove();
+            };
+            const onGalleryMessage = (event) => {
+              if (event.source !== frame.contentWindow) return;
+              const data = event.data;
+              if (!data || data.kind !== 'HMI_TEMPLATE_APPLY' || data.tool !== galleryType) return;
+              if (typeof data.svg !== 'string' || !data.svg.trim().startsWith('<svg')) return;
+              const svgDoc = new DOMParser().parseFromString(data.svg, 'image/svg+xml');
+              const svgRoot = svgDoc.documentElement;
+              if (svgRoot.localName !== 'svg' || svgDoc.querySelector('parsererror,script,foreignObject')) return;
+              const svgNodes = [svgRoot, ...svgRoot.querySelectorAll('*')];
+              if (svgNodes.some(node => Array.from(node.attributes).some(attr =>
+                /^on/i.test(attr.name) || /^(javascript|data):/i.test(attr.value.trim())
+              ))) return;
+              const viewBox = (svgRoot.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+              if (viewBox.length !== 4 || !viewBox.every(Number.isFinite) || viewBox[2] <= 0 || viewBox[3] <= 0) {
+                console.warn('Ignoring HMI template with an invalid SVG viewBox.');
+                return;
+              }
+              const templateColorKeys = ['bg', 'panel', 'line', 'fg', 'muted', 'accent', 'field', 'ft', 'on', 'off'];
+              if (!data.themeColors || typeof data.themeColors !== 'object' || Array.isArray(data.themeColors)) return;
+              const templateColors = {};
+              for (const key of templateColorKeys) {
+                if (!/^#[0-9a-f]{6}$/i.test(data.themeColors[key] || '')) return;
+                templateColors[key] = data.themeColors[key];
+              }
+              const currentWidth = Math.max(20, obj.offsetWidth || parseFloat(obj.style.width) || 120);
+              const currentHeight = Math.max(10, obj.offsetHeight || parseFloat(obj.style.height) || 50);
+              const fitScale = Math.min(currentWidth / viewBox[2], currentHeight / viewBox[3]);
+              const fittedWidth = Math.max(20, Math.round(viewBox[2] * fitScale));
+              const fittedHeight = Math.max(10, Math.round(viewBox[3] * fitScale));
+              const nextLeft = (parseFloat(obj.style.left) || 0) + (currentWidth - fittedWidth) / 2;
+              const nextTop = (parseFloat(obj.style.top) || 0) + (currentHeight - fittedHeight) / 2;
+              const canvasBounds = document.getElementById('canvas-inner');
+              const canvasWidth = canvasBounds ? (canvasBounds.clientWidth || canvasBounds.offsetWidth) : 0;
+              const canvasHeight = canvasBounds ? (canvasBounds.clientHeight || canvasBounds.offsetHeight) : 0;
+              obj.style.width = `${fittedWidth}px`;
+              obj.style.height = `${fittedHeight}px`;
+              obj.style.left = `${Math.max(0, Math.min(canvasWidth ? canvasWidth - fittedWidth : nextLeft, nextLeft))}px`;
+              obj.style.top = `${Math.max(0, Math.min(canvasHeight ? canvasHeight - fittedHeight : nextTop, nextTop))}px`;
+              const svgNamespace = `hmiTpl${Date.now()}${Math.floor(Math.random() * 1000000)}`;
+              const templateSvg = data.svg
+                .replace(/id="u\d+g(\d+)"/g, `id="${svgNamespace}g$1"`)
+                .replace(/url\(#u\d+g(\d+)\)/g, `url(#${svgNamespace}g$1)`);
+              obj.setAttribute('data-template-svg', templateSvg);
+              obj.setAttribute('data-template-colors', JSON.stringify(templateColors));
+              obj.setAttribute('data-template-name', `${data.design} — ${data.theme}`);
+              obj.setAttribute('data-template-theme', data.theme);
+              obj.setAttribute('data-template-design', data.design);
+              obj.style.backgroundColor = templateColors.bg;
+              obj.style.color = templateColors.fg;
+              obj.setAttribute('data-on', templateColors.on);
+              obj.setAttribute('data-off', templateColors.off);
+              obj.setAttribute('data-border-color', templateColors.line);
+              obj.removeAttribute('data-template-id');
+              obj.removeAttribute('data-switch-preset');
+              closeGallery();
+              hideModal();
+              if (onApply) onApply(obj);
+            };
+            overlay.querySelector('[data-close-gallery]').onclick = closeGallery;
+            overlay.addEventListener('click', event => { if (event.target === overlay) closeGallery(); });
+            window.addEventListener('message', onGalleryMessage);
+            frame.src = galleryUrl.href;
+            document.body.appendChild(overlay);
+          };
         }
         if (bsBrowseBtn && templatesForThis.length) {
           bsBrowseBtn.onclick = () => {
@@ -1133,7 +1275,6 @@
             obj.setAttribute('data-off', pendingTemplateDesign.colorOff);
             obj.style.color = pendingTemplateDesign.fg;
           }
-
           if (xEl) obj.style.left = Math.max(0, parseInt(xEl.value, 10) || 0) + 'px';
           if (yEl) obj.style.top = Math.max(0, parseInt(yEl.value, 10) || 0) + 'px';
           if (wEl) obj.style.width = Math.max(20, parseInt(wEl.value, 10) || 20) + 'px';

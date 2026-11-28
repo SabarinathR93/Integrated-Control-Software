@@ -128,7 +128,7 @@
           style: getDefaultStyle(type),
           tag: defaultTag,
           device: defaultTag,
-          text: type,
+          text: cat === 'shape' ? '' : type,
           left: x,
           top: y,
           width: width,
@@ -139,7 +139,9 @@
           colorOn: '#22A06B',
           colorOff: '#9AA0A6',
           bg: (cat === 'switch' ? '#D9261C' : (cat === 'lamp' ? '#9AA0A6' : (cat === 'graph' ? '#1E1E1E' : '#FFFFFF'))),
-          fg: (cat === 'switch' || cat === 'lamp' || cat === 'graph' ? '#FFFFFF' : '#000000'),
+          fg: (cat === 'switch' || cat === 'graph' ? '#FFFFFF' : '#000000'),
+          templateSvg: '',
+          templateColors: '',
           navTarget: 'Base_Screen_1',
           fontSize: 13,
           borderWidth: 2,
@@ -175,9 +177,100 @@
         };
       }
 
+      function templateColor(value, fallback) {
+        if (/^#[0-9a-f]{6}$/i.test(value || '')) return value;
+        const rgb = String(value || '').match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+        return rgb ? '#' + rgb.slice(1).map(part => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, '0')).join('') : fallback;
+      }
+
+      function blendTemplateColor(first, second, amount) {
+        const a = first.match(/^#([0-9a-f]{6})$/i);
+        const b = second.match(/^#([0-9a-f]{6})$/i);
+        if (!a || !b) return first;
+        const left = [1, 3, 5].map(index => parseInt(first.slice(index, index + 2), 16));
+        const right = [1, 3, 5].map(index => parseInt(second.slice(index, index + 2), 16));
+        return '#' + left.map((channel, index) => Math.round(channel + (right[index] - channel) * amount).toString(16).padStart(2, '0')).join('');
+      }
+
+      const templatePalettes = {
+        'Industrial Light': { bg: '#ffffff', panel: '#f1f5f9', line: '#cbd5e1', fg: '#0f172a', muted: '#64748b', accent: '#2563eb', field: '#f8fafc', ft: '#0f172a', on: '#16a34a', off: '#94a3b8' },
+        'Dark SCADA': { bg: '#1e293b', panel: '#0f172a', line: '#334155', fg: '#f8fafc', muted: '#94a3b8', accent: '#38bdf8', field: '#0b1220', ft: '#7dd3fc', on: '#22c55e', off: '#475569' },
+        'Swiss Clean': { bg: '#ffffff', panel: '#fafafa', line: '#e2e2e8', fg: '#111111', muted: '#6b6b73', accent: '#dc2626', field: '#ffffff', ft: '#111111', on: '#15803d', off: '#c4c4cc' },
+        'Brushed Steel': { bg: '#eef2f7', panel: '#d5dde7', line: '#64748b', fg: '#111827', muted: '#475569', accent: '#0284c7', field: '#e8edf3', ft: '#0c4a6e', on: '#15913f', off: '#8d99a8' },
+        'Amber Telemetry': { bg: '#262626', panel: '#171717', line: '#d97706', fg: '#fef3c7', muted: '#d6a75c', accent: '#f59e0b', field: '#0c0a05', ft: '#fbbf24', on: '#fbbf24', off: '#57534e' },
+        'Emerald Matrix': { bg: '#064e3b', panel: '#022c22', line: '#10b981', fg: '#ecfdf5', muted: '#8ee6c2', accent: '#34d399', field: '#01201a', ft: '#6ee7b7', on: '#4ade80', off: '#3f6b5d' }
+      };
+
+      function recolorTemplateSvg(svg, cfg, isOn = false) {
+        let palette = cfg.templateColors || {};
+        if (typeof palette === 'string') {
+          try {
+            palette = palette ? JSON.parse(palette) : {};
+          } catch (error) {
+            console.warn('Invalid saved HMI template color palette.', error);
+            palette = {};
+          }
+        }
+        if ((!palette || !Object.keys(palette).length) && cfg.templateTheme) {
+          palette = templatePalettes[cfg.templateTheme] || {};
+        }
+        if (!palette || typeof palette !== 'object' || Array.isArray(palette)) return svg;
+
+        const on = templateColor(cfg.colorOn, '#22A06B');
+        const off = templateColor(cfg.colorOff, '#9AA0A6');
+        const baseBg = templateColor(cfg.bg, '#FFFFFF');
+        const bg = isOn ? on : (off !== '#9AA0A6' && off !== '#9aa0a6' ? off : baseBg);
+        const fg = isOn ? '#FFFFFF' : templateColor(cfg.fg, '#000000');
+        const border = isOn ? blendTemplateColor(on, '#000000', 0.25) : templateColor(cfg.borderColor, '#000000');
+        const panel = blendTemplateColor(bg, fg, 0.08);
+        const field = isOn ? on : blendTemplateColor(bg, fg, 0.04);
+        const muted = isOn ? 'rgba(255,255,255,0.85)' : blendTemplateColor(fg, bg, 0.45);
+        const roles = [
+          ['bg', bg], ['panel', panel], ['field', field], ['line', border],
+          ['fg', fg], ['ft', fg], ['muted', muted],
+          ['accent', isOn ? '#FFFFFF' : on], ['on', on], ['off', off]
+        ];
+        const replacements = new Map();
+        const addColor = (source, target) => {
+          if (/^#[0-9a-f]{6}$/i.test(source || '') && !replacements.has(source.toLowerCase())) {
+            replacements.set(source.toLowerCase(), target);
+          }
+        };
+        roles.forEach(([key, target]) => addColor(palette[key], target));
+        ['#dc2626', '#f59e0b', '#16a34a'].forEach(color => addColor(color, on));
+        const shadeRatios = [0.12, 0.2, 0.25, 0.35, 0.4, 0.5, 0.65];
+        roles.forEach(([key, target]) => {
+          const source = palette[key];
+          if (!/^#[0-9a-f]{6}$/i.test(source || '')) return;
+          shadeRatios.forEach(ratio => {
+            addColor(blendTemplateColor(source, '#FFFFFF', ratio), blendTemplateColor(target, '#FFFFFF', ratio));
+            addColor(blendTemplateColor(source, '#000000', ratio), blendTemplateColor(target, '#000000', ratio));
+          });
+        });
+
+        let result = svg;
+        replacements.forEach((target, source) => {
+          result = result.replace(new RegExp(`(["'])${source}(?=["'])`, 'gi'), (_, quote) => quote + target);
+        });
+        return result.replace(/<text\b[^>]*>/gi, tag =>
+          tag.replace(/\bfill="[^"]*"/i, `fill="${fg}"`)
+        );
+      }
+
+      function updateTemplateSvgCaption(svg, caption) {
+        if (typeof svg !== 'string') return svg;
+        const svgDoc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        if (svgDoc.querySelector('parsererror')) return svg;
+        const captionNode = svgDoc.querySelector('[data-hmi-caption]') || svgDoc.querySelector('text');
+        if (!captionNode) return svg;
+        captionNode.textContent = caption == null ? '' : String(caption);
+        return new XMLSerializer().serializeToString(svgDoc.documentElement);
+      }
+
       function renderWidgetContent(el, cfg) {
         const t = cfg.type;
         const cat = cfg.category || getCategory(t);
+        const existingRz = el.querySelector('.rz');
 
         el.setAttribute('data-type', t);
         el.setAttribute('data-action', cfg.action || '');
@@ -227,11 +320,52 @@
         el.setAttribute('data-switch-finish', cfg.switchFinish || '');
         el.setAttribute('data-switch-ind', cfg.switchIndicator || '');
         el.setAttribute('data-template-id', cfg.templateId || '');
+        el.setAttribute('data-template-svg', cfg.templateSvg || '');
+        el.setAttribute('data-template-colors', cfg.templateColors || '');
+        el.setAttribute('data-template-name', cfg.templateName || '');
+        el.setAttribute('data-template-theme', cfg.templateTheme || '');
+        el.setAttribute('data-template-design', cfg.templateDesign || '');
 
-        if (cfg.templateId && t !== 'Bit Switch') {
+        const renderSwitchSurface = content => {
+          const borderWidth = Math.max(0, Math.min(20, parseInt(cfg.borderWidth, 10) || 0));
+          const borderColor = cfg.borderColor || '#000000';
+          const lineStyle = ['solid', 'dashed', 'dotted', 'double'].includes(cfg.lineStyle) ? cfg.lineStyle : 'solid';
+          const radius = cfg.style === 'Circle'
+            ? '50%'
+            : cfg.style === 'Pill' ? '999px' : `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`;
+          const shadow = cfg.style === 'Raised' ? 'inset 0 -3px 0 rgba(0,0,0,.3)' : 'none';
+          el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;overflow:hidden;background:${cfg.bg || '#D9261C'};color:${cfg.fg || '#FFFFFF'};border:${borderWidth}px ${lineStyle} ${borderColor};border-radius:${radius};box-shadow:${shadow};">${content}</div>`;
+        };
+
+        const renderSvgTemplate = markup => {
+          el.style.left = cfg.left + 'px';
+          el.style.top = cfg.top + 'px';
+          el.style.width = cfg.width + 'px';
+          el.style.height = cfg.height + 'px';
+          el.style.zIndex = String(Math.max(0, parseInt(cfg.layer, 10) || 0));
+          el.style.transform = `rotate(${Math.max(-180, Math.min(180, parseInt(cfg.rotation, 10) || 0))}deg)`;
           el.style.backgroundColor = 'transparent';
-          el.style.boxShadow = 'none';
-          el.innerHTML = renderTemplateSvg(t, cfg, false);
+          el.style.color = templateColor(cfg.fg, '#000000');
+          el.style.border = 'none';
+          el.style.borderRadius = '0';
+          el.style.boxShadow = '';
+          el.style.overflow = 'visible';
+          el.innerHTML = markup;
+          const templateRoot = el.querySelector('svg');
+          if (templateRoot) {
+            templateRoot.setAttribute('width', '100%');
+            templateRoot.setAttribute('height', '100%');
+            templateRoot.setAttribute('preserveAspectRatio', 'none');
+          }
+          if (existingRz) el.appendChild(existingRz);
+        };
+
+        if (cfg.templateSvg) {
+          renderSvgTemplate(recolorTemplateSvg(updateTemplateSvgCaption(cfg.templateSvg, cfg.text), cfg));
+          return;
+        }
+        if (cfg.templateId && t !== 'Bit Switch') {
+          renderSvgTemplate(renderTemplateSvg(t, cfg, false));
           return;
         }
 
@@ -239,7 +373,8 @@
         el.style.top = cfg.top + 'px';
         el.style.width = cfg.width + 'px';
         el.style.height = cfg.height + 'px';
-        el.style.backgroundColor = cfg.bg || 'transparent';
+        const isNativeShape = t === 'Rectangle' || t === 'Circle';
+        el.style.backgroundColor = isNativeShape ? (cfg.bg || 'transparent') : 'transparent';
         el.style.color = cfg.fg || '#000';
         el.style.zIndex = String(Math.max(0, parseInt(cfg.layer, 10) || 0));
         el.style.transform = `rotate(${Math.max(-180, Math.min(180, parseInt(cfg.rotation, 10) || 0))}deg)`;
@@ -249,20 +384,13 @@
         el.style.setProperty('--object-text-align', cfg.textAlign || 'center');
         el.style.setProperty('--object-font-weight', cfg.bold ? '700' : '400');
         el.style.setProperty('--object-font-style', cfg.italic ? 'italic' : 'normal');
-        el.style.border = (t === 'Process Tank' || t === 'Pipe' || t === 'Tower Light' || t === 'Analog Slider' || t === 'Divider Line' || cat === 'alarm' || (t === 'Bit Switch' && cfg.switchPreset) || !!cfg.templateId)
-          ? 'none'
-          : `${Math.max(0, Math.min(20, cfg.borderWidth === undefined ? 2 : (parseInt(cfg.borderWidth, 10) || 0)))}px ${cfg.lineStyle || 'solid'} ${cfg.borderColor || '#000'}`;
-
-        if (cfg.style === 'Circle') {
-          el.style.borderRadius = '50%';
-        } else if (cfg.style === 'Raised') {
-          el.style.borderRadius = '4px';
-          el.style.boxShadow = 'inset 0 -3px 0 rgba(0,0,0,.3)';
-        } else if (cfg.style === 'Pill') {
-          el.style.borderRadius = '999px';
-        } else {
-          el.style.borderRadius = `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`;
-        }
+        el.style.border = isNativeShape
+          ? `${Math.max(0, Math.min(20, cfg.borderWidth === undefined ? 2 : (parseInt(cfg.borderWidth, 10) || 0)))}px ${cfg.lineStyle || 'solid'} ${cfg.borderColor || '#000'}`
+          : 'none';
+        el.style.borderRadius = isNativeShape
+          ? (t === 'Circle' || cfg.style === 'Circle' ? '50%' : `${Math.max(0, Math.min(100, parseInt(cfg.cornerRadius, 10) || 0))}px`)
+          : '0';
+        el.style.boxShadow = isNativeShape && cfg.style === 'Raised' ? 'inset 0 -3px 0 rgba(0,0,0,.3)' : '';
 
         // 1. Process Tank
         if (t === 'Process Tank') {
@@ -515,11 +643,22 @@
 
         // 12. Divider Line
         if (t === 'Divider Line') {
-          el.innerHTML = `
-        <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none">
-          <div style="width:100%;height:2px;background:#D1D5DB;border-bottom:1px solid #FFFFFF"></div>
-        </div>
-      `;
+          const isVertical = (parseFloat(cfg.height) || el.offsetHeight || 0) > (parseFloat(cfg.width) || el.offsetWidth || 0);
+          el.innerHTML = isVertical
+            ? `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none"><div style="width:2px;height:100%;background:#D1D5DB;border-right:1px solid #FFFFFF"></div></div>`
+            : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;user-select:none"><div style="width:100%;height:2px;background:#D1D5DB;border-bottom:1px solid #FFFFFF"></div></div>`;
+          if (existingRz) el.appendChild(existingRz);
+          return;
+        }
+
+        if (t === 'Line') {
+          const lineWidth = Math.max(1, Math.min(20, parseInt(cfg.borderWidth, 10) || 1));
+          const lineStyle = ['solid', 'dashed', 'dotted', 'double'].includes(cfg.lineStyle) ? cfg.lineStyle : 'solid';
+          const isVertical = (parseFloat(cfg.height) || el.offsetHeight || 0) > (parseFloat(cfg.width) || el.offsetWidth || 0);
+          el.innerHTML = isVertical
+            ? `<div style="width:100%;height:100%;display:flex;justify-content:center"><div style="height:100%;border-left:${lineWidth}px ${lineStyle} ${cfg.borderColor || '#000000'}"></div></div>`
+            : `<div style="width:100%;height:100%;display:flex;align-items:center"><div style="width:100%;border-top:${lineWidth}px ${lineStyle} ${cfg.borderColor || '#000000'}"></div></div>`;
+          if (existingRz) el.appendChild(existingRz);
           return;
         }
 
@@ -676,8 +815,9 @@
 
         // 16. Lamps
         if (cat === 'lamp') {
+          const lampTextColor = cfg.fg === '#FFFFFF' ? '#0F172A' : (cfg.fg || '#0F172A');
           el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%;color:${lampTextColor}">
           <span style="font-size:11px;font-weight:700">${cfg.text || 'LAMP'}</span>
           <span style="font-size:9px;opacity:0.8">${cfg.tag || 'Y0'}</span>
         </div>
@@ -687,28 +827,20 @@
 
         // 17. Navigation
         if (t === 'Screen Navigation' || t === 'Go To Screen Switch') {
-          el.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;width:100%;height:100%">
-          <span>➔</span><span>${cfg.text || cfg.navTarget || 'Goto Screen'}</span>
-        </div>
-      `;
+          renderSwitchSurface(`<span>➔</span><span>${cfg.text || cfg.navTarget || 'Goto Screen'}</span>`);
           return;
         }
 
         // 18. Switch
         if (cat === 'switch') {
           if (t === 'Bit Switch' && cfg.switchPreset) {
-            el.style.backgroundColor = 'transparent';
-            el.style.boxShadow = 'none';
-            el.innerHTML = renderBitSwitchSvg(cfg, false);
+            renderSvgTemplate(renderBitSwitchSvg(cfg, false));
             return;
           }
-          el.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;height:100%">
+          renderSwitchSurface(`
           <span style="font-size:12px;font-weight:700">${cfg.text || t}</span>
           <span style="font-size:9px;opacity:0.8">[${t === 'Word Switch' ? `${cfg.wordAction || 'Write'} ${cfg.setValue || 0}` : (cfg.action || 'Momentary')}: ${cfg.tag || 'M100'}]</span>
-        </div>
-      `;
+          `);
           return;
         }
 
@@ -727,8 +859,16 @@
           return;
         }
 
-        // 20. Default / Shapes
-        el.textContent = cfg.text || t;
+        // 20. Default / Shapes (no letters inside shapes)
+        if (t === 'Line' || t === 'Divider Line') {
+          el.style.border = 'none';
+          el.innerHTML = `<div style="width:100%;height:${Math.max(2, parseInt(cfg.borderWidth, 10) || 2)}px;background:${cfg.borderColor || '#475569'};"></div>`;
+        } else if (t === 'Rectangle' || t === 'Circle') {
+          el.innerHTML = '';
+        } else {
+          el.textContent = cfg.text || t;
+        }
+        if (existingRz) el.appendChild(existingRz);
       }
 
       // ======================================================================
@@ -1040,7 +1180,10 @@
         renderTemplateSvg,
         getCategory,
         createWidgetConfig,
-        renderWidgetContent
+        renderWidgetContent,
+        templateColor,
+        recolorTemplateSvg,
+        updateTemplateSvgCaption
       };
     })();
 

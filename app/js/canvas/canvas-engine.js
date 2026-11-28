@@ -182,10 +182,24 @@ const CanvasEngine = (function() {
         if (isResizing) {
           const dx = (ev.clientX - startX) / zoomLevel;
           const dy = (ev.clientY - startY) / zoomLevel;
-          const newW = Math.max(20, snap(origWidth + dx));
+          const type = el.getAttribute('data-type');
+          const isLine = type === 'Line' || type === 'Divider Line';
+          const prevW = parseFloat(el.style.width) || origWidth;
+          const prevH = parseFloat(el.style.height) || origHeight;
+          const newW = Math.max(isLine ? 10 : 20, snap(origWidth + dx));
           const newH = Math.max(10, snap(origHeight + dy));
           el.style.width = newW + 'px';
           el.style.height = newH + 'px';
+          if (isLine && (prevH > prevW) !== (newH > newW) && typeof WidgetRegistry !== 'undefined' && WidgetRegistry.renderWidgetContent) {
+            WidgetRegistry.renderWidgetContent(el, {
+              type,
+              width: newW,
+              height: newH,
+              borderWidth: el.getAttribute('data-border-width') || 1,
+              borderColor: el.getAttribute('data-border-color') || '#000000',
+              lineStyle: el.getAttribute('data-line-style') || 'solid'
+            });
+          }
           if (onSelectCallback) onSelectCallback(el);
         } else if (isDragging) {
           const dx = (ev.clientX - startX) / zoomLevel;
@@ -224,6 +238,12 @@ const CanvasEngine = (function() {
   }
 
   function selectObject(el, toggle = false) {
+    if (el && !el.querySelector('.rz')) {
+      const rz = document.createElement('div');
+      rz.className = 'rz';
+      rz.title = 'Drag to resize';
+      el.appendChild(rz);
+    }
     if (toggle) {
       if (selectedObjects.includes(el)) {
         el.classList.remove('sel');

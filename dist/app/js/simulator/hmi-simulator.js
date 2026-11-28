@@ -80,12 +80,19 @@
           .filter(s => !s.textContent.includes('#ics-splash-overlay'))
           .map(s => s.textContent)
           .join('\n');
-        return styles + `
+        const links = Array.from(document.querySelectorAll('head link[rel="stylesheet"]'))
+          .map(l => `<link rel="stylesheet" href="${l.href}">`)
+          .join('\n');
+        return {
+          links,
+          css: styles + `
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0F172A; font-family: 'Segoe UI', sans-serif; }
       .gt-sim-shell { display: flex; flex-direction: column; width: 100%; height: 100%; }
       .gt-sim-viewport { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0F172A; }
       .gt-sim-stage { position: relative; transform-origin: center center; overflow: hidden; flex-shrink: 0; }
-    `;
+      .gt-sim-stage .obj { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; user-select: none; }
+    `
+        };
       }
 
       function buildShellHTML() {
@@ -208,8 +215,9 @@
         const feat = `width=${res.w},height=${res.h},resizable=yes,scrollbars=no,menubar=no,toolbar=no,location=no,status=no`;
         const popup = window.open('', 'ICS_SIMULATOR', feat);
         if (popup && popup.document) {
+          const simStyles = getSimulatorStyles();
           popup.document.open();
-          popup.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Integrated Control Software - Simulator</title><style>${getSimulatorStyles()}</style></head><body>${buildShellHTML()}</body></html>`);
+          popup.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Integrated Control Software - Simulator</title>${simStyles.links}<style>${simStyles.css}</style></head><body>${buildShellHTML()}</body></html>`);
           popup.document.close();
           popup.addEventListener('beforeunload', () => {
             isRunning = false;
@@ -505,6 +513,27 @@
                 tEl.textContent = `${pct}%`;
               }
             });
+          }
+
+          // External HMI Template Gallery SVG (Bit Switch / Lamp / Alarm)
+          if (el.hasAttribute('data-template-svg') && el.getAttribute('data-template-svg')) {
+            const bit = VirtualPLC.getBit(tag || (type.includes('Alarm') ? 'M500' : 'M100')) === 1;
+            const rawSvg = WidgetRegistry.updateTemplateSvgCaption(el.getAttribute('data-template-svg'), el.getAttribute('data-text') || '');
+            el.innerHTML = WidgetRegistry.recolorTemplateSvg(rawSvg, {
+              templateColors: el.getAttribute('data-template-colors') || '',
+              templateTheme: el.getAttribute('data-template-theme') || '',
+              bg: el.style.backgroundColor || '#FFFFFF',
+              fg: el.style.color || '#000000',
+              colorOn: el.getAttribute('data-on') || '#22A06B',
+              colorOff: el.getAttribute('data-off') || '#9AA0A6',
+              borderColor: el.getAttribute('data-border-color') || '#000000'
+            }, bit);
+            const svgRoot = el.querySelector('svg');
+            if (svgRoot) {
+              svgRoot.setAttribute('width', '100%');
+              svgRoot.setAttribute('height', '100%');
+              svgRoot.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            }
           }
 
           // Universal Template Rendering in Simulation

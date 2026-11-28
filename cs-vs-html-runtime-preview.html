@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HMI Runtime Comparison: HTML/WebView2 (.prjr) vs Compiled C# (.cs)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 24px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; color: #FFF; }
+    .sub { margin: 0 0 18px; color: #94A3B8; font-size: 13.5px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      border: 1px solid #475569;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #334155; }
+    .btn.primary { background: #D9261C; border-color: #D9261C; color: #FFF; }
+    .btn.primary:hover { background: #B91C1C; }
+    .status-pill {
+      margin-left: auto;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: #0B1220;
+      border: 1px solid #334155;
+      color: #38BDF8;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: #FFF; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.html { background: rgba(34, 197, 94, 0.18); color: #4ADE80; border: 1px solid rgba(74, 222, 128, 0.35); }
+    .badge.cs { background: rgba(245, 158, 11, 0.18); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.35); }
+
+    /* Simulated HMI Screen */
+    .screen-stage {
+      padding: 16px;
+      background: #0B1220;
+    }
+    .hmi-canvas {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    /* Left: Current HTML/CSS/SVG Runtime */
+    .hmi-html {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      box-shadow: inset 0 0 0 1px #E2E8F0;
+    }
+    .html-switch {
+      position: absolute;
+      left: 28px;
+      top: 34px;
+      width: 168px;
+      height: 58px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .html-lamp {
+      position: absolute;
+      left: 230px;
+      top: 36px;
+      width: 110px;
+      height: 54px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      transition: all 0.15s ease;
+      border: 2px solid #94A3B8;
+      background: #E2E8F0;
+      color: #334155;
+    }
+    .html-lamp.on {
+      background: radial-gradient(circle at 30% 30%, #4ADE80, #16A34A);
+      border-color: #15803D;
+      color: #FFF;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.55);
+    }
+    .html-num {
+      position: absolute;
+      left: 28px;
+      top: 122px;
+      width: 168px;
+      height: 52px;
+      background: #0F172A;
+      color: #38BDF8;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-family: Consolas, monospace;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .html-num small { font-size: 10px; color: #94A3B8; }
+    .html-divider {
+      position: absolute;
+      left: 28px;
+      top: 196px;
+      width: 312px;
+      height: 2px;
+      background: #CBD5E1;
+    }
+    .html-gauge {
+      position: absolute;
+      right: 26px;
+      top: 34px;
+      width: 140px;
+      height: 140px;
+    }
+    .html-caption {
+      position: absolute;
+      left: 28px;
+      bottom: 18px;
+      right: 28px;
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    /* Right: Compiled .cs WinForms Approximation */
+    .hmi-cs {
+      background: #F0F0F0; /* Classic Windows Control color */
+      border: 1px solid #A0A0A0;
+      font-family: "Microsoft Sans Serif", Tahoma, sans-serif;
+    }
+    .cs-win-titlebar {
+      height: 24px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #D4D4D4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 11px;
+      color: #111;
+    }
+    .cs-btn {
+      position: absolute;
+      left: 28px;
+      top: 52px;
+      width: 168px;
+      height: 58px;
+      background: linear-gradient(to bottom, #F9F9F9, #E1E1E1);
+      border: 1px solid #ADADAD;
+      color: #000;
+      font-size: 12px;
+      font-family: "Microsoft Sans Serif", Tahoma, sans-serif;
+      cursor: pointer;
+    }
+    .cs-btn.on {
+      background: #0078D7;
+      border-color: #005A9E;
+      color: #FFF;
+    }
+    .cs-lamp {
+      position: absolute;
+      left: 230px;
+      top: 54px;
+      width: 110px;
+      height: 54px;
+      background: #D3D3D3;
+      border: 1px solid #696969;
+      color: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+    .cs-lamp.on {
+      background: #228B22;
+      color: #FFF;
+    }
+    .cs-num {
+      position: absolute;
+      left: 28px;
+      top: 136px;
+      width: 168px;
+      height: 46px;
+      background: #FFFFFF;
+      border: 1px solid #7A7A7A;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 8px;
+      font-family: Consolas, monospace;
+      font-size: 18px;
+    }
+    .cs-divider {
+      position: absolute;
+      left: 28px;
+      top: 202px;
+      width: 312px;
+      height: 2px;
+      border-top: 1px solid #A0A0A0;
+      border-bottom: 1px solid #FFFFFF;
+    }
+    .cs-gauge-fallback {
+      position: absolute;
+      right: 26px;
+      top: 52px;
+      width: 140px;
+      height: 126px;
+      background: #E5E5E5;
+      border: 1px dashed #666;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 11px;
+      padding: 8px;
+    }
+    .cs-caption {
+      position: absolute;
+      left: 28px;
+      bottom: 14px;
+      right: 28px;
+      font-size: 11.5px;
+      color: #B45309;
+      font-weight: 600;
+    }
+
+    .notes {
+      padding: 12px 16px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #CBD5E1;
+      border-top: 1px solid #334155;
+    }
+    .notes ul { margin: 6px 0 0; padding-left: 18px; }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: #0B1220;
+      color: #E2E8F0;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+    .kw { color: #C084FC; }
+    .ty { color: #38BDF8; }
+    .st { color: #86EFAC; }
+    .cm { color: #64748B; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>What Happens If You Compile HMI to <code>.cs</code> vs Current HTML/WebView2 (<code>.prjr</code>)</h1>
+    <p class="sub">Interactive preview: click the <strong>Bit Switch</strong> on either screen to see how both runtimes behave and what code the compiler generates.</p>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btn-toggle-bit">Toggle PLC Bit M100</button>
+      <button class="btn" id="btn-inc-val">Change D200 Value</button>
+      <span class="status-pill" id="plc-state">PLC Memory: M100 = OFF | D200 = 123.4</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- LEFT: CURRENT HTML/WEBVIEW2 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">1. Current Runtime (HTML + CSS + JS in WebView2)</span>
+          <span class="badge html">Exact 1:1 Match</span>
+        </div>
+        <div class="screen-stage">
+          <div class="hmi-canvas hmi-html">
+            <!-- SVG Bit Switch -->
+            <div class="html-switch" id="html-switch" title="Click to toggle M100">
+              <svg id="html-switch-svg" viewBox="0 0 168 58" width="168" height="58">
+                <rect x="2" y="2" width="164" height="54" rx="27" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                <rect x="64" y="6" width="40" height="4" rx="2" fill="#94A3B8"/>
+                <circle cx="32" cy="29" r="12" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+                <line x1="32" y1="22" x2="32" y2="29" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="94" y="34" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#0F172A">START (M100)</text>
+              </svg>
+            </div>
+
+            <div class="html-lamp" id="html-lamp">
+              <span>RUN LAMP</span>
+              <span style="font-size:9px;opacity:.85">Y0</span>
+            </div>
+
+            <div class="html-num">
+              <small>D200</small>
+              <span id="html-num-val">123.4</span>
+            </div>
+
+            <div class="html-divider"></div>
+
+            <!-- SVG Analog Gauge -->
+            <div class="html-gauge">
+              <svg viewBox="0 0 140 140" width="140" height="140">
+                <circle cx="70" cy="70" r="64" fill="#18181B" stroke="#3F3F46" stroke-width="3"/>
+                <path d="M 26 95 A 52 52 0 1 1 114 95" fill="none" stroke="#374151" stroke-width="8" stroke-linecap="round"/>
+                <path d="M 26 95 A 52 52 0 0 1 70 18" fill="none" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>
+                <path d="M 70 18 A 52 52 0 0 1 114 95" fill="none" stroke="#EF4444" stroke-width="8" stroke-linecap="round"/>
+                <line id="html-needle" x1="70" y1="70" x2="105" y2="48" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="70" cy="70" r="6" fill="#D9261C"/>
+              </svg>
+            </div>
+
+            <div class="html-caption">
+              Uses the exact same HTML/CSS/SVG renderer as the Designer — zero visual difference.
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <strong>How it works:</strong>
+          <ul>
+            <li>Compiler outputs a lightweight encrypted <code>.prjr</code> (JSON) in milliseconds.</li>
+            <li><code>MachineControlStudio.exe</code> (C++17) loads it in WebView2 and calls C++ PLC drivers directly.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- RIGHT: COMPILED .CS WINFORMS -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">2. If Compiled to Standard <code>.cs</code> (WinForms Controls)</span>
+          <span class="badge cs">Visual Mismatch</span>
+        </div>
+        <div class="screen-stage">
+          <div class="hmi-canvas hmi-cs">
+            <div class="cs-win-titlebar">
+              <span>MainPlantRuntime.exe (C# WinForms)</span>
+              <span>&#9472; &#9633; &#10005;</span>
+            </div>
+
+            <button class="cs-btn" id="cs-switch">START (M100)</button>
+
+            <div class="cs-lamp" id="cs-lamp">
+              <span>RUN LAMP</span>
+              <span style="font-size:9px">Y0</span>
+            </div>
+
+            <div class="cs-num" id="cs-num-val">123.4</div>
+            <div class="cs-divider"></div>
+
+            <div class="cs-gauge-fallback">
+              <strong>Custom GDI+ Paint Required</strong>
+              <span style="margin-top:4px;font-size:10px">No HTML/SVG support; must be re-coded in C# <code>OnPaint()</code></span>
+            </div>
+
+            <div class="cs-caption">
+              Standard C# controls ignore HTML/CSS gradients, pill shapes, and SVG templates unless rewritten in GDI+/XAML.
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <strong>What changes if compiled to <code>.cs</code>:</strong>
+          <ul>
+            <li>Requires .NET SDK / <code>csc.exe</code> to build generated <code>.cs</code> files into an <code>.exe</code>.</li>
+            <li>Every SVG template, CSS shadow, and gauge must be maintained twice (JS + C#), plus P/Invoke wrappers for C++ PLC drivers.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- CODE COMPARISON -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Current Compiler Output: <code>ProductionProject.prjr</code> (JSON Payload)</span>
+          <span class="badge html">Instant Compile</span>
+        </div>
+        <pre>{
+  <span class="st">"header"</span>: { <span class="st">"format"</span>: <span class="st">"PRJR"</span>, <span class="st">"projectName"</span>: <span class="st">"MainPlant"</span> },
+  <span class="st">"driverConfig"</span>: { <span class="st">"driver"</span>: <span class="st">"MELSEC MC Protocol"</span> },
+  <span class="st">"screens"</span>: {
+    <span class="st">"Screen 1"</span>: [
+      { <span class="st">"type"</span>: <span class="st">"Bit Switch"</span>, <span class="st">"tag"</span>: <span class="st">"M100"</span>, <span class="st">"left"</span>: 28, <span class="st">"top"</span>: 34, <span class="st">"width"</span>: 168, <span class="st">"height"</span>: 58 },
+      { <span class="st">"type"</span>: <span class="st">"Bit Lamp"</span>,   <span class="st">"tag"</span>: <span class="st">"Y0"</span>,   <span class="st">"left"</span>: 230, <span class="st">"top"</span>: 36, <span class="st">"width"</span>: 110, <span class="st">"height"</span>: 54 },
+      { <span class="st">"type"</span>: <span class="st">"Numeric Display"</span>, <span class="st">"tag"</span>: <span class="st">"D200"</span>, <span class="st">"left"</span>: 28, <span class="st">"top"</span>: 122 }
+    ]
+  }
+}</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">If Compiled to C#: Generated <code>Screen1.cs</code></span>
+          <span class="badge cs">Needs .NET Compiler</span>
+        </div>
+        <pre><span class="kw">using</span> System;
+<span class="kw">using</span> System.Drawing;
+<span class="kw">using</span> System.Runtime.InteropServices;
+<span class="kw">using</span> System.Windows.Forms;
+
+<span class="kw">public class</span> <span class="ty">Screen1Form</span> : <span class="ty">Form</span> {
+    <span class="cm">// P/Invoke wrapper needed to call your C++ PLC driver DLL</span>
+    [<span class="ty">DllImport</span>(<span class="st">"drv_melsec_mc.dll"</span>)]
+    <span class="kw">static extern int</span> McWriteBit(<span class="kw">string</span> tag, <span class="kw">bool</span> val);
+
+    <span class="ty">Button</span> btnM100 = <span class="kw">new</span> <span class="ty">Button</span>();
+    <span class="ty">Label</span> lblY0 = <span class="kw">new</span> <span class="ty">Label</span>();
+    <span class="ty">Label</span> lblD200 = <span class="kw">new</span> <span class="ty">Label</span>();
+
+    <span class="kw">public</span> Screen1Form() {
+        btnM100.Location = <span class="kw">new</span> <span class="ty">Point</span>(28, 34);
+        btnM100.Size = <span class="kw">new</span> <span class="ty">Size</span>(168, 58);
+        btnM100.Text = <span class="st">"START (M100)"</span>;
+        btnM100.Click += (s, e) =&gt; McWriteBit(<span class="st">"M100"</span>, <span class="kw">true</span>);
+        Controls.Add(btnM100);
+        <span class="cm">// + custom GDI+ OnPaint() required for every SVG button &amp; gauge</span>
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let m100 = false;
+    let d200 = 123.4;
+
+    const htmlSwitchSvg = document.getElementById('html-switch-svg');
+    const htmlLamp = document.getElementById('html-lamp');
+    const htmlNumVal = document.getElementById('html-num-val');
+    const htmlNeedle = document.getElementById('html-needle');
+    const csSwitch = document.getElementById('cs-switch');
+    const csLamp = document.getElementById('cs-lamp');
+    const csNumVal = document.getElementById('cs-num-val');
+    const plcState = document.getElementById('plc-state');
+
+    function render() {
+      // HTML Switch SVG
+      const rect = htmlSwitchSvg.querySelector('rect');
+      const led = htmlSwitchSvg.querySelectorAll('rect')[1];
+      const circle = htmlSwitchSvg.querySelector('circle');
+      const line = htmlSwitchSvg.querySelector('line');
+      const text = htmlSwitchSvg.querySelector('text');
+      if (m100) {
+        rect.setAttribute('fill', '#2563EB');
+        rect.setAttribute('stroke', '#1D4ED8');
+        led.setAttribute('fill', '#4ADE80');
+        circle.setAttribute('stroke', '#FFFFFF');
+        line.setAttribute('stroke', '#FFFFFF');
+        text.setAttribute('fill', '#FFFFFF');
+      } else {
+        rect.setAttribute('fill', '#FFFFFF');
+        rect.setAttribute('stroke', '#CBD5E1');
+        led.setAttribute('fill', '#94A3B8');
+        circle.setAttribute('stroke', '#2563EB');
+        line.setAttribute('stroke', '#2563EB');
+        text.setAttribute('fill', '#0F172A');
+      }
+
+      htmlLamp.classList.toggle('on', m100);
+      csSwitch.classList.toggle('on', m100);
+      csLamp.classList.toggle('on', m100);
+
+      htmlNumVal.textContent = d200.toFixed(1);
+      csNumVal.textContent = d200.toFixed(1);
+
+      const angleDeg = -135 + (Math.min(200, Math.max(0, d200)) / 200) * 270;
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      htmlNeedle.setAttribute('x2', (70 + Math.cos(rad) * 42).toFixed(1));
+      htmlNeedle.setAttribute('y2', (70 + Math.sin(rad) * 42).toFixed(1));
+
+      plcState.textContent = `PLC Memory: M100 = ${m100 ? 'ON' : 'OFF'} | D200 = ${d200.toFixed(1)}`;
+    }
+
+    function toggleBit() { m100 = !m100; render(); }
+    document.getElementById('html-switch').addEventListener('click', toggleBit);
+    document.getElementById('cs-switch').addEventListener('click', toggleBit);
+    document.getElementById('btn-toggle-bit').addEventListener('click', toggleBit);
+    document.getElementById('btn-inc-val').addEventListener('click', () => {
+      d200 = d200 >= 180 ? 35.0 : +(d200 + 28.5).toFixed(1);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

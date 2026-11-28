@@ -128,7 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
       switchShape: el.getAttribute('data-switch-shape') || '',
       switchFinish: el.getAttribute('data-switch-finish') || '',
       switchIndicator: el.getAttribute('data-switch-ind') || '',
-      templateId: el.getAttribute('data-template-id') || ''
+      templateId: el.getAttribute('data-template-id') || '',
+      templateSvg: el.getAttribute('data-template-svg') || '',
+      templateColors: el.getAttribute('data-template-colors') || '',
+      templateName: el.getAttribute('data-template-name') || '',
+      templateTheme: el.getAttribute('data-template-theme') || '',
+      templateDesign: el.getAttribute('data-template-design') || ''
     };
   }
 
@@ -1270,8 +1275,110 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && activeToolCategory) closeToolCategoryFlyout();
+    if (event.key === 'Escape' && activeShapeTool) cancelShapeDraw();
   });
   window.addEventListener('resize', closeToolCategoryFlyout);
+
+  // Right-Side Vertical Shapes Rail: Click shape -> Crosshair (+) -> Drag to size with no text
+  let activeShapeTool = null;
+  let shapeDrawPreview = null;
+  let shapeStartX = 0;
+  let shapeStartY = 0;
+  let isDrawingShape = false;
+
+  function cancelShapeDraw() {
+    activeShapeTool = null;
+    isDrawingShape = false;
+    if (shapeDrawPreview) { shapeDrawPreview.remove(); shapeDrawPreview = null; }
+    canvasInner.classList.remove('shape-draw-mode');
+    document.querySelectorAll('.shape-rail-btn').forEach(b => b.classList.remove('active'));
+  }
+
+  document.querySelectorAll('.shape-rail-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const shape = btn.getAttribute('data-shape');
+      if (activeShapeTool === shape) {
+        cancelShapeDraw();
+        return;
+      }
+      cancelShapeDraw();
+      closeToolCategoryFlyout();
+      activeShapeTool = shape;
+      btn.classList.add('active');
+      canvasInner.classList.add('shape-draw-mode');
+    });
+  });
+
+  canvasInner.addEventListener('pointerdown', (e) => {
+    if (!activeShapeTool || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = canvasInner.getBoundingClientRect();
+    const zoom = CanvasEngine.getZoom ? CanvasEngine.getZoom() : 1;
+    shapeStartX = Math.max(0, Math.round(((e.clientX - rect.left) / zoom) / 10) * 10);
+    shapeStartY = Math.max(0, Math.round(((e.clientY - rect.top) / zoom) / 10) * 10);
+    isDrawingShape = true;
+
+    shapeDrawPreview = document.createElement('div');
+    shapeDrawPreview.className = 'shape-draw-preview';
+    shapeDrawPreview.style.left = shapeStartX + 'px';
+    shapeDrawPreview.style.top = shapeStartY + 'px';
+    shapeDrawPreview.style.width = '0px';
+    shapeDrawPreview.style.height = '0px';
+    if (activeShapeTool === 'Circle') shapeDrawPreview.style.borderRadius = '50%';
+    canvasInner.appendChild(shapeDrawPreview);
+
+    const onMove = (ev) => {
+      if (!isDrawingShape || !shapeDrawPreview) return;
+      const curX = Math.max(0, Math.round(((ev.clientX - rect.left) / zoom) / 10) * 10);
+      const curY = Math.max(0, Math.round(((ev.clientY - rect.top) / zoom) / 10) * 10);
+      const dx = Math.abs(curX - shapeStartX);
+      const dy = Math.abs(curY - shapeStartY);
+      const isLine = activeShapeTool === 'Line' || activeShapeTool === 'Divider Line';
+      const isVertical = isLine && dy > dx;
+      const left = isVertical ? shapeStartX : Math.min(shapeStartX, curX);
+      const top = (isLine && !isVertical) ? shapeStartY : Math.min(shapeStartY, curY);
+      const w = isLine ? (isVertical ? 10 : Math.max(10, dx)) : Math.max(10, dx);
+      const h = isLine ? (isVertical ? Math.max(10, dy) : 10) : Math.max(10, dy);
+      shapeDrawPreview.style.left = left + 'px';
+      shapeDrawPreview.style.top = top + 'px';
+      shapeDrawPreview.style.width = w + 'px';
+      shapeDrawPreview.style.height = h + 'px';
+    };
+
+    const onUp = (ev) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (!isDrawingShape) return;
+      const curX = Math.max(0, Math.round(((ev.clientX - rect.left) / zoom) / 10) * 10);
+      const curY = Math.max(0, Math.round(((ev.clientY - rect.top) / zoom) / 10) * 10);
+      const dx = Math.abs(curX - shapeStartX);
+      const dy = Math.abs(curY - shapeStartY);
+      const isLine = activeShapeTool === 'Line' || activeShapeTool === 'Divider Line';
+      const isVertical = isLine && dy > dx;
+      const left = isVertical ? shapeStartX : Math.min(shapeStartX, curX);
+      const top = (isLine && !isVertical) ? shapeStartY : Math.min(shapeStartY, curY);
+      const w = isLine ? (isVertical ? 10 : Math.max(20, dx || 120)) : Math.max(20, dx || 120);
+      const h = isLine ? (isVertical ? Math.max(20, dy || 120) : 10) : Math.max(20, dy || 80);
+
+      const curScreen = ProjectModel.getCurrentScreen();
+      if (!curScreen) { cancelShapeDraw(); return; }
+      const cfg = WidgetRegistry.createWidgetConfig(activeShapeTool, left, top);
+      cfg.left = left;
+      cfg.top = top;
+      cfg.width = w;
+      cfg.height = h;
+      cfg.text = '';
+      const newEl = createWidgetElement(cfg);
+      CanvasEngine.selectObject(newEl);
+      UndoRedoManager.push({ type: 'add', element: newEl });
+      ProjectModel.saveScreenObjects(curScreen, captureCurrentScreenObjects());
+      cancelShapeDraw();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }, true);
 
   // Vertical Tool Palette click-to-place & drag-to-place
   document.querySelectorAll('.tool-card, .tb-item').forEach(card => {
@@ -1393,7 +1500,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       else if (cmd === 'Simulate') {
         if (typeof HmiSimulator !== 'undefined') {
-          HmiSimulator.start();
+          const cur = ProjectModel.getCurrentScreen();
+          if (cur) ProjectModel.saveScreenObjects(cur, captureCurrentScreenObjects());
+          HmiSimulator.start(cur);
         }
       }
       else if (cmd === 'Delete') CanvasEngine.deleteSelected();
@@ -1482,7 +1591,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'F5') {
       e.preventDefault();
       if (typeof HmiSimulator !== 'undefined') {
-        HmiSimulator.start();
+        const cur = ProjectModel.getCurrentScreen();
+        if (cur) ProjectModel.saveScreenObjects(cur, captureCurrentScreenObjects());
+        HmiSimulator.start(cur);
       }
     } else if (e.key === 'F2') {
       e.preventDefault();
